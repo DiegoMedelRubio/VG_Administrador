@@ -1,0 +1,17 @@
+{
+  "name": "Vilgoa · Gestión",
+  "short_name": "Vilgoa",
+  "description": "Gestión integral de Vilgoa: pedidos, gastos, facturas y taller.",
+  "start_url": "/panel",
+  "display": "standalone",
+  "background_color": "#08090e",
+  "theme_color": "#08090e",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

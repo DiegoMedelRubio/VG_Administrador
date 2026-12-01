@@ -1,0 +1,128 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Tema oscuro "Vilgoa" — minimalista, premium */
+  --bg: 8 9 14;
+  --surface: 13 15 22;
+  --card: 18 20 29;
+  --line: 255 255 255;
+  --ink: 237 238 245;
+  --muted: 150 156 168;
+  --faint: 96 102 116;
+  --accent: 124 108 246; /* indigo/violeta */
+  --accent2: 217 70 239; /* fucsia */
+  --good: 52 211 153;
+  --warn: 251 191 36;
+  --bad: 248 113 113;
+}
+
+* {
+  border-color: rgb(var(--line) / 0.08);
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: rgb(var(--bg));
+  color: rgb(var(--ink));
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Fondo decorativo sutil */
+.app-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60rem 60rem at 80% -10%, rgb(var(--accent) / 0.1), transparent 60%),
+    radial-gradient(50rem 50rem at -10% 110%, rgb(var(--accent2) / 0.08), transparent 55%);
+  pointer-events: none;
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line/[0.08] bg-card/70 backdrop-blur-xl shadow-soft;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition
+      disabled:opacity-50 disabled:pointer-events-none select-none;
+  }
+  .btn-primary {
+    @apply btn text-white;
+    background-image: linear-gradient(135deg, rgb(var(--accent)), rgb(var(--accent2)));
+    box-shadow: 0 6px 20px rgb(var(--accent) / 0.3);
+  }
+  .btn-primary:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+  }
+  .btn-ghost {
+    @apply btn border border-line/10 bg-white/[0.03] text-ink hover:bg-white/[0.07];
+  }
+  .btn-soft {
+    @apply btn bg-white/[0.05] text-muted hover:text-ink hover:bg-white/[0.08];
+  }
+  .btn-danger {
+    @apply btn bg-bad/10 text-bad hover:bg-bad/20;
+  }
+  .input {
+    @apply w-full rounded-xl border border-line/10 bg-white/[0.03] px-3.5 py-2.5 text-sm text-ink
+      placeholder:text-faint outline-none transition
+      focus:border-accent/60 focus:bg-white/[0.05] focus:ring-2 focus:ring-accent/20;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-medium text-muted;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium;
+  }
+  .nav-item {
+    @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted transition
+      hover:bg-white/[0.05] hover:text-ink;
+  }
+  .nav-item-active {
+    @apply bg-white/[0.06] text-ink;
+  }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--line) / 0.1);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--line) / 0.18);
+  background-clip: padding-box;
+}
+
+/* Texto con gradiente */
+.text-gradient {
+  background: linear-gradient(120deg, rgb(var(--ink)), rgb(var(--accent)) 60%, rgb(var(--accent2)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.7);
+  cursor: pointer;
+}
+
+/* Oculta flechas de number inputs */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
