@@ -432,7 +432,7 @@ export default function OrderDetailPage() {
               >
                 <FileText size={15} className="text-faint" />
                 <span className="flex-1">
-                  {inv.type === "factura" ? "Factura" : "Presupuesto"}{" "}
+                  {inv.type === "factura" ? "Hoja de cobro" : "Presupuesto"}{" "}
                   {inv.number ?? ""}
                 </span>
                 <Badge

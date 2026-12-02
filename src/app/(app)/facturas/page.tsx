@@ -68,7 +68,7 @@ export default function FacturasPage() {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">
-                  {inv.type === "presupuesto" ? "Presupuesto" : "Factura"}{" "}
+                  {inv.type === "presupuesto" ? "Presupuesto" : "Hoja de cobro"}{" "}
                   {inv.number ?? ""}
                 </p>
                 <p className="truncate text-xs text-muted">

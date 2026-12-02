@@ -114,7 +114,7 @@ export interface InvoicePdfData {
 }
 
 export function InvoiceDocument({ invoice, items, settings, client }: InvoicePdfData) {
-  const title = invoice.type === "presupuesto" ? "PRESUPUESTO" : "FACTURA";
+  const title = invoice.type === "presupuesto" ? "PRESUPUESTO" : "HOJA DE COBRO";
   return (
     <Document>
       <Page size="A4" style={styles.page}>
@@ -174,14 +174,6 @@ export function InvoiceDocument({ invoice, items, settings, client }: InvoicePdf
         </View>
 
         <View style={styles.totals}>
-          <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>Subtotal</Text>
-            <Text>{money(invoice.subtotal)}</Text>
-          </View>
-          <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>IVA ({invoice.iva_rate}%)</Text>
-            <Text>{money(invoice.iva_amount)}</Text>
-          </View>
           <View style={styles.grandTotal}>
             <Text style={styles.grandLabel}>TOTAL</Text>
             <Text style={styles.grandValue}>{money(invoice.total)}</Text>
@@ -203,7 +195,7 @@ export async function downloadInvoicePdf(data: InvoicePdfData) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  const label = data.invoice.type === "presupuesto" ? "presupuesto" : "factura";
+  const label = data.invoice.type === "presupuesto" ? "presupuesto" : "hoja-de-cobro";
   a.download = `${label}-${data.invoice.number || "vilgoa"}.pdf`;
   a.click();
   URL.revokeObjectURL(url);

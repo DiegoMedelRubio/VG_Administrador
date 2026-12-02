@@ -152,15 +152,12 @@ export default function AjustesPage() {
 
         {/* Facturación */}
         <Card icon={<FileText size={16} />} title="Facturación">
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             <Field label="Prefijo">
               <input className="input" value={s.invoice_prefix ?? "VG"} onChange={(e) => setS({ ...s, invoice_prefix: e.target.value })} />
             </Field>
             <Field label="Siguiente nº">
               <input type="number" className="input" value={s.next_invoice_number ?? 1} onChange={(e) => setS({ ...s, next_invoice_number: Number(e.target.value) })} />
-            </Field>
-            <Field label="IVA por defecto (%)">
-              <input type="number" className="input" value={s.default_iva ?? 21} onChange={(e) => setS({ ...s, default_iva: Number(e.target.value) })} />
             </Field>
           </div>
         </Card>

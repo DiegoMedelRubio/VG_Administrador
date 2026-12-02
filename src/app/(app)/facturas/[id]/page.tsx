@@ -140,7 +140,7 @@ export default function FacturaDetailPage() {
             </div>
             <div className="text-right">
               <p className="text-lg font-semibold uppercase">
-                {invoice.type === "presupuesto" ? "Presupuesto" : "Factura"}
+                {invoice.type === "presupuesto" ? "Presupuesto" : "Hoja de cobro"}
               </p>
               <p className="text-sm text-muted">Nº {invoice.number || "—"}</p>
               <p className="text-xs text-faint">{fmtDate(invoice.issue_date)}</p>
@@ -175,15 +175,7 @@ export default function FacturaDetailPage() {
             </tbody>
           </table>
 
-          <div className="mt-5 ml-auto w-full max-w-xs space-y-1.5 text-sm">
-            <div className="flex justify-between text-muted">
-              <span>Subtotal</span>
-              <span className="tabular-nums">{eur(invoice.subtotal)}</span>
-            </div>
-            <div className="flex justify-between text-muted">
-              <span>IVA ({invoice.iva_rate}%)</span>
-              <span className="tabular-nums">{eur(invoice.iva_amount)}</span>
-            </div>
+          <div className="mt-5 ml-auto w-full max-w-xs text-sm">
             <div className="flex justify-between border-t border-accent/40 pt-2 text-base font-semibold">
               <span>TOTAL</span>
               <span className="text-accent tabular-nums">{eur(invoice.total)}</span>
