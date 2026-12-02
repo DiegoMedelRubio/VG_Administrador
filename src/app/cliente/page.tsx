@@ -1,16 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { usernameToEmail, PROJECT_STATUS } from "@/lib/portal";
 import { Spinner, PageLoader } from "@/components/ui/misc";
-import { useToast } from "@/components/ui/Toaster";
 import type { Project, ClientSubmission } from "@/lib/types";
 import { Scissors, Lock, User, ArrowRight, LogOut, Shirt, Package, Pencil } from "lucide-react";
 
 export default function ClientePortal() {
   const supabase = useMemo(() => createClient(), []);
-  const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [username, setUsername] = useState<string | null>(null);
   const [project, setProject] = useState<Project | null>(null);
@@ -110,12 +109,9 @@ export default function ClientePortal() {
               </div>
             </div>
           ) : (
-            <button
-              className="btn-primary w-full py-3.5 text-base"
-              onClick={() => toast("El asistente para crear tu pedido llegará muy pronto ✨")}
-            >
-              <Pencil size={18} /> Crear mi pedido
-            </button>
+            <Link href="/cliente/pedido" className="btn-primary w-full justify-center py-3.5 text-base">
+              <Pencil size={18} /> {submission ? "Continuar mi pedido" : "Crear mi pedido"}
+            </Link>
           )}
 
           <div className="card p-5">

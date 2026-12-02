@@ -49,3 +49,33 @@ export async function signedUrl(
     .createSignedUrl(path, seconds);
   return data?.signedUrl ?? null;
 }
+
+/** Sube un archivo del portal del cliente bajo portal/{projectId}/... (bucket privado). */
+export async function uploadPortalFile(
+  supabase: SupabaseClient,
+  file: File | Blob,
+  projectId: string,
+  folder: string,
+  name?: string,
+): Promise<{ path: string }> {
+  const safe = (name || (file instanceof File ? file.name : "archivo")).replace(
+    /[^a-zA-Z0-9._-]/g,
+    "_",
+  );
+  const path = `portal/${projectId}/${folder}/${crypto.randomUUID()}-${safe}`;
+  const { error } = await supabase.storage.from("vg-files").upload(path, file, {
+    contentType: file instanceof File ? file.type : "image/png",
+    upsert: false,
+  });
+  if (error) throw error;
+  return { path };
+}
+
+/** Descarga un archivo privado como blob URL (sin problemas de CORS/caducidad). */
+export async function downloadBlobUrl(
+  supabase: SupabaseClient,
+  path: string,
+): Promise<string | null> {
+  const { data } = await supabase.storage.from("vg-files").download(path);
+  return data ? URL.createObjectURL(data) : null;
+}

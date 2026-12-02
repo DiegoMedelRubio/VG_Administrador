@@ -1,0 +1,440 @@
+{
+  "sudadera-gildan-gnsf50": {
+    "nombre": "Gildan GNSF50 - Sudadera unisex con capucha",
+    "url": "https://www.wordans.es/gildan-gnsf50-unisex-hooded-sweatshirt-523175",
+    "colores": [
+      {
+        "color": "arena",
+        "color_id": 178,
+        "delante": "sudadera-gildan-gnsf50/arena/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "gris-oscuro",
+        "color_id": 876,
+        "delante": "sudadera-gildan-gnsf50/gris-oscuro/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "negro",
+        "color_id": 59517,
+        "delante": "sudadera-gildan-gnsf50/negro/delante.jpg",
+        "detras": "sudadera-gildan-gnsf50/negro/detras.jpg"
+      },
+      {
+        "color": "carbon",
+        "color_id": 101,
+        "delante": "sudadera-gildan-gnsf50/carbon/delante.jpg",
+        "detras": "sudadera-gildan-gnsf50/carbon/detras.jpg"
+      },
+      {
+        "color": "paragon",
+        "color_id": 47976,
+        "delante": "sudadera-gildan-gnsf50/paragon/delante.jpg",
+        "detras": "sudadera-gildan-gnsf50/paragon/detras.jpg"
+      },
+      {
+        "color": "rojo",
+        "color_id": 2777,
+        "delante": "sudadera-gildan-gnsf50/rojo/delante.jpg",
+        "detras": "sudadera-gildan-gnsf50/rojo/detras.jpg"
+      },
+      {
+        "color": "amarillo-haze",
+        "color_id": 215,
+        "delante": "sudadera-gildan-gnsf50/amarillo-haze/delante.jpg",
+        "detras": "sudadera-gildan-gnsf50/amarillo-haze/detras.jpg"
+      },
+      {
+        "color": "gris-ceniza",
+        "color_id": 1445,
+        "delante": "sudadera-gildan-gnsf50/gris-ceniza/delante.jpg",
+        "detras": "sudadera-gildan-gnsf50/gris-ceniza/detras.jpg"
+      },
+      {
+        "color": "cemento",
+        "color_id": 11875,
+        "delante": "sudadera-gildan-gnsf50/cemento/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "mostaza",
+        "color_id": 311,
+        "delante": "sudadera-gildan-gnsf50/mostaza/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "cielo",
+        "color_id": 205,
+        "delante": "sudadera-gildan-gnsf50/cielo/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "pistacho",
+        "color_id": 368,
+        "delante": "sudadera-gildan-gnsf50/pistacho/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "blanco-roto",
+        "color_id": 7199,
+        "delante": "sudadera-gildan-gnsf50/blanco-roto/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "piedra-azul",
+        "color_id": 208,
+        "delante": "sudadera-gildan-gnsf50/piedra-azul/delante.jpg",
+        "detras": "sudadera-gildan-gnsf50/piedra-azul/detras.jpg"
+      },
+      {
+        "color": "cocoa",
+        "color_id": 637,
+        "delante": "sudadera-gildan-gnsf50/cocoa/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "gris-deportivo",
+        "color_id": 810,
+        "delante": "sudadera-gildan-gnsf50/gris-deportivo/delante.jpg",
+        "detras": "sudadera-gildan-gnsf50/gris-deportivo/detras.jpg"
+      },
+      {
+        "color": "limonada-rosa",
+        "color_id": 75526,
+        "delante": "sudadera-gildan-gnsf50/limonada-rosa/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "mandarina",
+        "color_id": 210,
+        "delante": "sudadera-gildan-gnsf50/mandarina/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "azul-marino",
+        "color_id": 2305,
+        "delante": "sudadera-gildan-gnsf50/azul-marino/delante.jpg",
+        "detras": "sudadera-gildan-gnsf50/azul-marino/detras.jpg"
+      },
+      {
+        "color": "margarita",
+        "color_id": 254,
+        "delante": "sudadera-gildan-gnsf50/margarita/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "rosa-claro",
+        "color_id": 836,
+        "delante": "sudadera-gildan-gnsf50/rosa-claro/delante.jpg",
+        "detras": "sudadera-gildan-gnsf50/rosa-claro/detras.jpg"
+      },
+      {
+        "color": "blanco",
+        "color_id": 54324,
+        "delante": "sudadera-gildan-gnsf50/blanco/delante.jpg",
+        "detras": "sudadera-gildan-gnsf50/blanco/detras.jpg"
+      },
+      {
+        "color": "purpura",
+        "color_id": 133,
+        "delante": "sudadera-gildan-gnsf50/purpura/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "real",
+        "color_id": 2803,
+        "delante": "sudadera-gildan-gnsf50/real/delante.jpg",
+        "detras": "sudadera-gildan-gnsf50/real/detras.jpg"
+      },
+      {
+        "color": "granate",
+        "color_id": 176,
+        "delante": "sudadera-gildan-gnsf50/granate/delante.jpg",
+        "detras": "sudadera-gildan-gnsf50/granate/detras.jpg"
+      },
+      {
+        "color": "sabio",
+        "color_id": 569,
+        "delante": "sudadera-gildan-gnsf50/sabio/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "verde-militar",
+        "color_id": 854,
+        "delante": "sudadera-gildan-gnsf50/verde-militar/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "bosque-verde",
+        "color_id": 175,
+        "delante": "sudadera-gildan-gnsf50/bosque-verde/delante.jpg",
+        "detras": null
+      }
+    ]
+  },
+  "camiseta-gildan-gn200": {
+    "nombre": "Gildan GN200 - Camiseta hombre 100% algodon Ultra-T",
+    "url": "https://www.wordans.es/gildan-gn200-camiseta-para-hombre-100-algodon-ultra-t-53853",
+    "colores": [
+      {
+        "color": "blanco",
+        "color_id": 23,
+        "delante": "camiseta-gildan-gn200/blanco/delante.jpg",
+        "detras": "camiseta-gildan-gn200/blanco/detras.jpg"
+      },
+      {
+        "color": "negro",
+        "color_id": 20,
+        "delante": "camiseta-gildan-gn200/negro/delante.jpg",
+        "detras": "camiseta-gildan-gn200/negro/detras.jpg"
+      },
+      {
+        "color": "azul-marino",
+        "color_id": 343,
+        "delante": "camiseta-gildan-gn200/azul-marino/delante.jpg",
+        "detras": "camiseta-gildan-gn200/azul-marino/detras.jpg"
+      },
+      {
+        "color": "deporte-gris",
+        "color_id": 106,
+        "delante": "camiseta-gildan-gn200/deporte-gris/delante.jpg",
+        "detras": "camiseta-gildan-gn200/deporte-gris/detras.jpg"
+      },
+      {
+        "color": "amarillo-fluor",
+        "color_id": 25773,
+        "delante": "camiseta-gildan-gn200/amarillo-fluor/delante.jpg",
+        "detras": "camiseta-gildan-gn200/amarillo-fluor/detras.jpg"
+      },
+      {
+        "color": "real-azul",
+        "color_id": 345,
+        "delante": "camiseta-gildan-gn200/real-azul/delante.jpg",
+        "detras": "camiseta-gildan-gn200/real-azul/detras.jpg"
+      },
+      {
+        "color": "arena",
+        "color_id": 178,
+        "delante": "camiseta-gildan-gn200/arena/delante.jpg",
+        "detras": "camiseta-gildan-gn200/arena/detras.jpg"
+      },
+      {
+        "color": "rojo",
+        "color_id": 59,
+        "delante": "camiseta-gildan-gn200/rojo/delante.jpg",
+        "detras": "camiseta-gildan-gn200/rojo/detras.jpg"
+      },
+      {
+        "color": "seguridad-de-orange",
+        "color_id": 202,
+        "delante": "camiseta-gildan-gn200/seguridad-de-orange/delante.jpg",
+        "detras": "camiseta-gildan-gn200/seguridad-de-orange/detras.jpg"
+      },
+      {
+        "color": "gris-mezcla",
+        "color_id": 264,
+        "delante": "camiseta-gildan-gn200/gris-mezcla/delante.jpg",
+        "detras": "camiseta-gildan-gn200/gris-mezcla/detras.jpg"
+      },
+      {
+        "color": "carbon",
+        "color_id": 101,
+        "delante": "camiseta-gildan-gn200/carbon/delante.jpg",
+        "detras": "camiseta-gildan-gn200/carbon/detras.jpg"
+      },
+      {
+        "color": "azul-indigo",
+        "color_id": 340,
+        "delante": "camiseta-gildan-gn200/azul-indigo/delante.jpg",
+        "detras": "camiseta-gildan-gn200/azul-indigo/detras.jpg"
+      },
+      {
+        "color": "naranja",
+        "color_id": 99,
+        "delante": "camiseta-gildan-gn200/naranja/delante.jpg",
+        "detras": "camiseta-gildan-gn200/naranja/detras.jpg"
+      },
+      {
+        "color": "purpura",
+        "color_id": 1048,
+        "delante": "camiseta-gildan-gn200/purpura/delante.jpg",
+        "detras": "camiseta-gildan-gn200/purpura/detras.jpg"
+      },
+      {
+        "color": "azalea",
+        "color_id": 181,
+        "delante": "camiseta-gildan-gn200/azalea/delante.jpg",
+        "detras": "camiseta-gildan-gn200/azalea/detras.jpg"
+      },
+      {
+        "color": "hielo-gris",
+        "color_id": 192,
+        "delante": "camiseta-gildan-gn200/hielo-gris/delante.jpg",
+        "detras": "camiseta-gildan-gn200/hielo-gris/detras.jpg"
+      },
+      {
+        "color": "chocolate-negro",
+        "color_id": 155,
+        "delante": "camiseta-gildan-gn200/chocolate-negro/delante.jpg",
+        "detras": "camiseta-gildan-gn200/chocolate-negro/detras.jpg"
+      },
+      {
+        "color": "verde-bosque",
+        "color_id": 850,
+        "delante": "camiseta-gildan-gn200/verde-bosque/delante.jpg",
+        "detras": "camiseta-gildan-gn200/verde-bosque/detras.jpg"
+      },
+      {
+        "color": "margarita",
+        "color_id": 254,
+        "delante": "camiseta-gildan-gn200/margarita/delante.jpg",
+        "detras": "camiseta-gildan-gn200/margarita/detras.jpg"
+      },
+      {
+        "color": "oro",
+        "color_id": 228,
+        "delante": "camiseta-gildan-gn200/oro/delante.jpg",
+        "detras": "camiseta-gildan-gn200/oro/detras.jpg"
+      },
+      {
+        "color": "verde-lima",
+        "color_id": 143,
+        "delante": "camiseta-gildan-gn200/verde-lima/delante.jpg",
+        "detras": "camiseta-gildan-gn200/verde-lima/detras.jpg"
+      },
+      {
+        "color": "beige",
+        "color_id": 209,
+        "delante": "camiseta-gildan-gn200/beige/delante.jpg",
+        "detras": "camiseta-gildan-gn200/beige/detras.jpg"
+      },
+      {
+        "color": "piedra-azul",
+        "color_id": 208,
+        "delante": "camiseta-gildan-gn200/piedra-azul/delante.jpg",
+        "detras": "camiseta-gildan-gn200/piedra-azul/detras.jpg"
+      },
+      {
+        "color": "granate",
+        "color_id": 176,
+        "delante": "camiseta-gildan-gn200/granate/delante.jpg",
+        "detras": "camiseta-gildan-gn200/granate/detras.jpg"
+      },
+      {
+        "color": "verde-militar",
+        "color_id": 854,
+        "delante": "camiseta-gildan-gn200/verde-militar/delante.jpg",
+        "detras": "camiseta-gildan-gn200/verde-militar/detras.jpg"
+      },
+      {
+        "color": "rojo-cardenal",
+        "color_id": 842,
+        "delante": "camiseta-gildan-gn200/rojo-cardenal/delante.jpg",
+        "detras": "camiseta-gildan-gn200/rojo-cardenal/detras.jpg"
+      },
+      {
+        "color": "verde-oliva",
+        "color_id": 29,
+        "delante": "camiseta-gildan-gn200/verde-oliva/delante.jpg",
+        "detras": "camiseta-gildan-gn200/verde-oliva/detras.jpg"
+      },
+      {
+        "color": "zafiro",
+        "color_id": 258,
+        "delante": "camiseta-gildan-gn200/zafiro/delante.jpg",
+        "detras": "camiseta-gildan-gn200/zafiro/detras.jpg"
+      },
+      {
+        "color": "azul-jaspeado",
+        "color_id": 863,
+        "delante": "camiseta-gildan-gn200/azul-jaspeado/delante.jpg",
+        "detras": "camiseta-gildan-gn200/azul-jaspeado/detras.jpg"
+      },
+      {
+        "color": "azul-crepusculo",
+        "color_id": 182,
+        "delante": "camiseta-gildan-gn200/azul-crepusculo/delante.jpg",
+        "detras": "camiseta-gildan-gn200/azul-crepusculo/detras.jpg"
+      },
+      {
+        "color": "iris",
+        "color_id": 256,
+        "delante": "camiseta-gildan-gn200/iris/delante.jpg",
+        "detras": "camiseta-gildan-gn200/iris/detras.jpg"
+      },
+      {
+        "color": "oliva",
+        "color_id": 64665,
+        "delante": "camiseta-gildan-gn200/oliva/delante.jpg",
+        "detras": "camiseta-gildan-gn200/oliva/detras.jpg"
+      }
+    ]
+  },
+  "tirantes-jhk-jk421": {
+    "nombre": "JHK JK421 - Camiseta de tirantes mujer Aruba",
+    "url": "https://www.wordans.es/jhk-jk421-camiseta-de-tirantes-mujer-aruba-467949",
+    "colores": [
+      {
+        "color": "negro",
+        "color_id": 59481,
+        "delante": "tirantes-jhk-jk421/negro/delante.jpg",
+        "detras": "tirantes-jhk-jk421/negro/detras.jpg"
+      },
+      {
+        "color": "rojo",
+        "color_id": 2307,
+        "delante": "tirantes-jhk-jk421/rojo/delante.jpg",
+        "detras": "tirantes-jhk-jk421/rojo/detras.jpg"
+      },
+      {
+        "color": "fucsia",
+        "color_id": 423,
+        "delante": "tirantes-jhk-jk421/fucsia/delante.jpg",
+        "detras": "tirantes-jhk-jk421/fucsia/detras.jpg"
+      },
+      {
+        "color": "blanco",
+        "color_id": 54324,
+        "delante": "tirantes-jhk-jk421/blanco/delante.jpg",
+        "detras": "tirantes-jhk-jk421/blanco/detras.jpg"
+      },
+      {
+        "color": "naranja",
+        "color_id": 99,
+        "delante": "tirantes-jhk-jk421/naranja/delante.jpg",
+        "detras": "tirantes-jhk-jk421/naranja/detras.jpg"
+      },
+      {
+        "color": "verde-lima",
+        "color_id": 143,
+        "delante": "tirantes-jhk-jk421/verde-lima/delante.jpg",
+        "detras": "tirantes-jhk-jk421/verde-lima/detras.jpg"
+      },
+      {
+        "color": "turquesa",
+        "color_id": 108,
+        "delante": "tirantes-jhk-jk421/turquesa/delante.jpg",
+        "detras": "tirantes-jhk-jk421/turquesa/detras.jpg"
+      },
+      {
+        "color": "amarillo",
+        "color_id": 861,
+        "delante": "tirantes-jhk-jk421/amarillo/delante.jpg",
+        "detras": "tirantes-jhk-jk421/amarillo/detras.jpg"
+      },
+      {
+        "color": "purpura",
+        "color_id": 1048,
+        "delante": "tirantes-jhk-jk421/purpura/delante.jpg",
+        "detras": "tirantes-jhk-jk421/purpura/detras.jpg"
+      },
+      {
+        "color": "azul-royal",
+        "color_id": 808,
+        "delante": "tirantes-jhk-jk421/azul-royal/delante.jpg",
+        "detras": "tirantes-jhk-jk421/azul-royal/detras.jpg"
+      }
+    ]
+  }
+}
