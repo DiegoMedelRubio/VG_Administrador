@@ -219,6 +219,7 @@ export interface Project {
   status: ProjectStatus;
   needs_measurements: boolean;
   admin_note: string | null;
+  order_id: string | null;
   created_at: string;
   updated_at: string;
   submission?: ClientSubmission | null;

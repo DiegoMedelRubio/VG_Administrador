@@ -436,5 +436,95 @@
         "detras": "tirantes-jhk-jk421/azul-royal/detras.jpg"
       }
     ]
+  },
+  "peto-valento-ptvapre": {
+    "nombre": "Valento PTVAPRE - Peto fiestas PREGON",
+    "url": "https://www.wordans.es/valento-ptvapre-peto-fiestas-pregon-547058",
+    "colores": [
+      {
+        "color": "blanco",
+        "color_id": 23,
+        "delante": "peto-valento-ptvapre/blanco/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "negro",
+        "color_id": 20,
+        "delante": "peto-valento-ptvapre/negro/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "verde-manzana",
+        "color_id": 1022,
+        "delante": "peto-valento-ptvapre/verde-manzana/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "lotto-red",
+        "color_id": 76842,
+        "delante": "peto-valento-ptvapre/lotto-red/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "orion-navy-blue",
+        "color_id": 76844,
+        "delante": "peto-valento-ptvapre/orion-navy-blue/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "magenta-rosa",
+        "color_id": 61266,
+        "delante": "peto-valento-ptvapre/magenta-rosa/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "azul-royal",
+        "color_id": 132,
+        "delante": "peto-valento-ptvapre/azul-royal/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "azul-tropical",
+        "color_id": 2121,
+        "delante": "peto-valento-ptvapre/azul-tropical/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "grape-violet",
+        "color_id": 76850,
+        "delante": "peto-valento-ptvapre/grape-violet/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "amarillo-fluor",
+        "color_id": 25773,
+        "delante": "peto-valento-ptvapre/amarillo-fluor/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "amarillo-girasol",
+        "color_id": 837,
+        "delante": "peto-valento-ptvapre/amarillo-girasol/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "party-orange",
+        "color_id": 76841,
+        "delante": "peto-valento-ptvapre/party-orange/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "dolphin-blue",
+        "color_id": 76691,
+        "delante": "peto-valento-ptvapre/dolphin-blue/delante.jpg",
+        "detras": null
+      },
+      {
+        "color": "naranja-fluor",
+        "color_id": 25821,
+        "delante": "peto-valento-ptvapre/naranja-fluor/delante.jpg",
+        "detras": null
+      }
+    ]
   }
 }

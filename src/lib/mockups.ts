@@ -16,9 +16,15 @@ export interface Garment {
 const SHORT: Record<string, string> = {
   "camiseta-gildan-gn200": "Camiseta",
   "sudadera-gildan-gnsf50": "Sudadera",
+  "peto-valento-ptvapre": "Peto",
   "tirantes-jhk-jk421": "Tirantes",
 };
-const ORDER = ["camiseta-gildan-gn200", "sudadera-gildan-gnsf50", "tirantes-jhk-jk421"];
+const ORDER = [
+  "camiseta-gildan-gn200",
+  "sudadera-gildan-gnsf50",
+  "peto-valento-ptvapre",
+  "tirantes-jhk-jk421",
+];
 
 function labelize(c: string): string {
   return c.replace(/-/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());

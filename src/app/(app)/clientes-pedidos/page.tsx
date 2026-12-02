@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { SectionTitle, PageLoader, EmptyState, Field, Badge } from "@/components/ui/misc";
 import { Modal } from "@/components/ui/Modal";
@@ -62,7 +63,11 @@ export default function ClientesPedidosPage() {
             const sub = p.client_submissions?.[0];
             const units = sub?.sizes?.reduce((s, r) => s + (r.cantidad || 0), 0) ?? 0;
             return (
-              <div key={p.id} className="card p-4">
+              <Link
+                key={p.id}
+                href={`/clientes-pedidos/${p.id}`}
+                className="card block p-4 transition hover:border-accent/30"
+              >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -90,7 +95,7 @@ export default function ClientesPedidosPage() {
                 ) : (
                   <p className="mt-2 text-xs text-faint">Aún no ha enviado el pedido.</p>
                 )}
-              </div>
+              </Link>
             );
           })}
         </div>

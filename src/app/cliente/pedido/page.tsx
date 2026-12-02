@@ -435,7 +435,7 @@ export default function PedidoWizardPage() {
       {/* ---------- 1: Prenda + color ---------- */}
       {step === 1 && (
         <Section title="Elige la prenda" hint="Y el color que quieres.">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-4 gap-2">
             {GARMENTS.map((g) => (
               <button
                 key={g.id}
@@ -443,11 +443,11 @@ export default function PedidoWizardPage() {
                   setGarmentId(g.id);
                   if (!findColor(g.id, color)) setColor(g.colors[0].color);
                 }}
-                className={`rounded-xl border p-3 text-sm font-medium transition ${
+                className={`rounded-xl border p-2.5 text-xs font-medium transition ${
                   garmentId === g.id ? "border-accent bg-accent/10 text-accent" : "border-line/10 text-muted hover:bg-white/[0.04]"
                 }`}
               >
-                <Shirt size={20} className="mx-auto mb-1.5" />
+                <Shirt size={19} className="mx-auto mb-1.5" />
                 {g.short}
               </button>
             ))}

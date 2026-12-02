@@ -14,6 +14,7 @@ export default function ClientePortal() {
   const [username, setUsername] = useState<string | null>(null);
   const [project, setProject] = useState<Project | null>(null);
   const [submission, setSubmission] = useState<ClientSubmission | null>(null);
+  const [msgs, setMsgs] = useState<{ id: string; sender: string; body: string }[]>([]);
 
   const load = useCallback(async () => {
     const {
@@ -28,14 +29,22 @@ export default function ClientePortal() {
     setUsername((user.user_metadata as { username?: string })?.username ?? "cliente");
     const { data } = await supabase
       .from("projects")
-      .select("*, client_submissions(*)")
+      .select("*, client_submissions(*), project_messages(*)")
       .eq("client_user_id", user.id)
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
-    const p = data as (Project & { client_submissions: ClientSubmission[] }) | null;
+    const p = data as
+      | (Project & {
+          client_submissions: ClientSubmission[];
+          project_messages: { id: string; sender: string; body: string; created_at: string }[];
+        })
+      | null;
     setProject(p);
     setSubmission(p?.client_submissions?.[0] ?? null);
+    setMsgs(
+      (p?.project_messages ?? []).sort((a, b) => a.created_at.localeCompare(b.created_at)),
+    );
     setLoading(false);
   }, [supabase]);
 
@@ -88,6 +97,32 @@ export default function ClientePortal() {
               {st && <span className={`chip ${st.cls}`}>{st.client}</span>}
             </div>
           </div>
+
+          {msgs.length > 0 && (
+            <div className="card p-5">
+              <h2 className="mb-3 text-sm font-semibold text-muted">Mensajes de Vilgoa</h2>
+              <div className="flex flex-col gap-2">
+                {msgs.map((m) => (
+                  <div
+                    key={m.id}
+                    className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm ${
+                      m.sender === "admin"
+                        ? "self-start rounded-bl-md bg-white/[0.05]"
+                        : "self-end rounded-br-md bg-accent text-white"
+                    }`}
+                  >
+                    {m.body}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {project.status === "cambios_pedidos" && (
+            <Link href="/cliente/pedido" className="btn-primary w-full justify-center py-3.5 text-base">
+              <Pencil size={18} /> Vilgoa pidió cambios — editar mi pedido
+            </Link>
+          )}
 
           {submission && submission.status !== "borrador" ? (
             <div className="card p-5">
