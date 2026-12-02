@@ -692,7 +692,7 @@ function NuevaFacturaInner() {
               <div className="rounded-xl bg-white p-6 text-[#1a1725] shadow-soft">
                 <div className="mb-4 flex items-start justify-between">
                   <div>
-                    <div className="text-xl font-bold text-accent">{settings?.business_name || "Vilgoa"}</div>
+                    <div className="brand text-2xl text-accent">{settings?.business_name || "Vilgoa"}</div>
                     <div className="mt-1 whitespace-pre-line text-[11px] text-[#8b86a0]">
                       {[settings?.nif ? `NIF ${settings.nif}` : "", settings?.address].filter(Boolean).join("\n")}
                     </div>

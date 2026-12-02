@@ -68,8 +68,8 @@ export default function LoginPage() {
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-accent to-accent2 shadow-glow">
             <Scissors className="text-white" size={28} />
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            <span className="text-gradient">Vilgoa</span>
+          <h1 className="text-3xl tracking-tight">
+            <span className="brand text-gradient">Vilgoa</span>
           </h1>
           <p className="mt-1 text-sm text-muted">
             Tu tiendita, perfectamente organizada.

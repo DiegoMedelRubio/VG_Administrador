@@ -8,8 +8,15 @@ import {
   StyleSheet,
   pdf,
   Image,
+  Font,
 } from "@react-pdf/renderer";
 import type { Invoice, InvoiceItem, Settings, Client } from "@/lib/types";
+
+// Tipografía del logotipo en el PDF (self-hosted)
+Font.register({
+  family: "Playfair Display",
+  src: "/fonts/playfair-display-v40-latin-700.ttf",
+});
 
 const styles = StyleSheet.create({
   page: {
@@ -24,7 +31,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     marginBottom: 28,
   },
-  brand: { fontSize: 22, fontFamily: "Helvetica-Bold", color: "#6b5cf6" },
+  brand: { fontSize: 24, fontFamily: "Playfair Display", color: "#6b5cf6" },
   biz: { fontSize: 9, color: "#555", lineHeight: 1.5 },
   docTitle: { fontSize: 20, fontFamily: "Helvetica-Bold", textAlign: "right" },
   docMeta: { fontSize: 9, color: "#555", textAlign: "right", marginTop: 4, lineHeight: 1.5 },

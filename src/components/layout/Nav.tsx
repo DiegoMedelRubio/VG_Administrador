@@ -61,9 +61,7 @@ export function Nav() {
       <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-accent2 shadow-glow">
         <Scissors size={18} className="text-white" />
       </div>
-      <span className="text-lg font-semibold tracking-tight text-gradient">
-        Vilgoa
-      </span>
+      <span className="brand text-xl tracking-tight text-gradient">Vilgoa</span>
     </div>
   );
 

@@ -125,7 +125,7 @@ export default function FacturaDetailPage() {
         <div className="border-b border-line/[0.08] bg-white/[0.02] p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-xl font-semibold text-gradient">
+              <p className="brand text-2xl text-gradient">
                 {settings?.business_name || "Vilgoa"}
               </p>
               <p className="mt-1 whitespace-pre-line text-xs text-muted">

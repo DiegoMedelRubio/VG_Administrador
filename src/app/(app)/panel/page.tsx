@@ -98,7 +98,7 @@ export default function PanelPage() {
         <div>
           <p className="text-sm text-muted">Hola de nuevo 👋</p>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            Panel de <span className="text-gradient">Vilgoa</span>
+            Panel de <span className="brand text-gradient">Vilgoa</span>
           </h1>
         </div>
         <Link href="/pedidos/nuevo" className="btn-primary">

@@ -6,7 +6,8 @@
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="#08090e"/>
-  <rect width="512" height="512" rx="112" fill="url(#g)" opacity="0.14"/>
-  <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle"
-    font-family="Inter, system-ui, sans-serif" font-size="300" font-weight="700" fill="url(#g)">V</text>
+  <rect width="512" height="512" rx="112" fill="url(#g)" opacity="0.16"/>
+  <text x="50%" y="52%" dominant-baseline="central" text-anchor="middle"
+    font-family="'Playfair Display', Georgia, 'Times New Roman', serif"
+    font-size="248" font-weight="900" letter-spacing="-6" fill="url(#g)">VG</text>
 </svg>

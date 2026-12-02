@@ -65,7 +65,7 @@ export default function ClientePortal() {
             <Scissors size={18} />
           </div>
           <div>
-            <p className="text-sm font-semibold leading-tight text-gradient">Vilgoa</p>
+            <p className="brand text-base leading-tight text-gradient">Vilgoa</p>
             <p className="text-xs text-muted">Hola, {username} 👋</p>
           </div>
         </div>
@@ -179,8 +179,8 @@ function LoginForm({ onDone }: { onDone: () => void }) {
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-accent to-accent2 shadow-glow">
             <Scissors className="text-white" size={28} />
           </div>
-          <h1 className="text-2xl font-semibold">
-            <span className="text-gradient">Vilgoa</span>
+          <h1 className="text-3xl">
+            <span className="brand text-gradient">Vilgoa</span>
           </h1>
           <p className="mt-1 text-sm text-muted">Tu proyecto de ropa personalizada</p>
         </div>
