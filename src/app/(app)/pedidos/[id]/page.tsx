@@ -9,7 +9,7 @@ import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toaster";
 import { useConfirm } from "@/components/ui/Confirm";
 import { uploadPrivateFile, signedUrl } from "@/lib/upload";
-import { eur, fmtDate, fmtDuration, meters, today } from "@/lib/format";
+import { eur, fmtDate, fmtDateTime, fmtDuration, meters, today } from "@/lib/format";
 import { computeEconomics } from "@/lib/economics";
 import { ORDER_STATUS_META, EXPENSE_CAT_META } from "@/lib/utils";
 import type {
@@ -68,6 +68,7 @@ export default function OrderDetailPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [itemOpen, setItemOpen] = useState(false);
   const [expOpen, setExpOpen] = useState(false);
+  const [tab, setTab] = useState("prendas");
 
   const load = useCallback(async () => {
     const [o, i, e, f, t, inv, m, c] = await Promise.all([
@@ -262,189 +263,255 @@ export default function OrderDetailPage() {
         <Stat label="Tiempo" value={fmtDuration(totalSeconds)} className="text-accent" />
       </div>
 
-      {/* Prendas */}
-      <Section
-        title="Prendas"
-        icon={<Package size={16} />}
-        action={
-          <button className="btn-soft text-xs" onClick={() => setItemOpen(true)}>
-            <Plus size={14} /> Añadir
+      {/* Pestañas */}
+      <div className="flex gap-1 overflow-x-auto rounded-xl bg-white/[0.04] p-1">
+        {(
+          [
+            ["prendas", "Prendas", items.length],
+            ["gastos", "Gastos", expenses.length],
+            ["archivos", "Archivos", files.length],
+            ["facturas", "Facturas", invoices.length],
+            ["tiempo", "Tiempo", times.length],
+          ] as const
+        ).map(([key, label, count]) => (
+          <button
+            key={key}
+            onClick={() => setTab(key)}
+            className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition ${
+              tab === key ? "bg-card text-ink shadow-soft" : "text-muted hover:text-ink"
+            }`}
+          >
+            {label}
+            {count > 0 && (
+              <span className="rounded-full bg-white/10 px-1.5 text-[11px] tabular-nums text-muted">
+                {count}
+              </span>
+            )}
           </button>
-        }
-      >
-        {items.length === 0 ? (
-          <Empty text="Sin prendas. Añade las que lleva este pedido." />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs text-faint">
-                  <th className="pb-2 font-medium">Prenda</th>
-                  <th className="pb-2 font-medium">Talla</th>
-                  <th className="pb-2 text-right font-medium">Uds</th>
-                  <th className="pb-2 text-right font-medium">Coste</th>
-                  <th className="pb-2 text-right font-medium">PVP</th>
-                  <th className="pb-2 text-right font-medium">Subtotal</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line/[0.06]">
-                {items.map((it) => (
-                  <tr key={it.id} className="group">
-                    <td className="py-2.5">{it.description}</td>
-                    <td className="py-2.5 text-muted">{it.size || "—"}</td>
-                    <td className="py-2.5 text-right tabular-nums">{it.quantity}</td>
-                    <td className="py-2.5 text-right tabular-nums text-muted">
-                      {eur(it.unit_cost)}
-                    </td>
-                    <td className="py-2.5 text-right tabular-nums">{eur(it.unit_price)}</td>
-                    <td className="py-2.5 text-right font-medium tabular-nums">
-                      {eur(it.quantity * it.unit_price)}
-                    </td>
-                    <td className="py-2.5 pl-2 text-right">
-                      <button
-                        onClick={() => deleteItem(it)}
-                        className="rounded-lg p-1 text-faint opacity-0 transition hover:text-bad group-hover:opacity-100"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </td>
+        ))}
+      </div>
+
+      {/* Prendas */}
+      {tab === "prendas" && (
+        <Section
+          title="Prendas"
+          icon={<Package size={16} />}
+          action={
+            <button className="btn-soft text-xs" onClick={() => setItemOpen(true)}>
+              <Plus size={14} /> Añadir
+            </button>
+          }
+        >
+          {items.length === 0 ? (
+            <Empty text="Sin prendas. Añade las que lleva este pedido." />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-faint">
+                    <th className="pb-2 font-medium">Prenda</th>
+                    <th className="pb-2 font-medium">Talla</th>
+                    <th className="pb-2 text-right font-medium">Uds</th>
+                    <th className="pb-2 text-right font-medium">Coste</th>
+                    <th className="pb-2 text-right font-medium">PVP</th>
+                    <th className="pb-2 text-right font-medium">Subtotal</th>
+                    <th></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Section>
+                </thead>
+                <tbody className="divide-y divide-line/[0.06]">
+                  {items.map((it) => (
+                    <tr key={it.id} className="group">
+                      <td className="py-2.5">{it.description}</td>
+                      <td className="py-2.5 text-muted">{it.size || "—"}</td>
+                      <td className="py-2.5 text-right tabular-nums">{it.quantity}</td>
+                      <td className="py-2.5 text-right tabular-nums text-muted">
+                        {eur(it.unit_cost)}
+                      </td>
+                      <td className="py-2.5 text-right tabular-nums">{eur(it.unit_price)}</td>
+                      <td className="py-2.5 text-right font-medium tabular-nums">
+                        {eur(it.quantity * it.unit_price)}
+                      </td>
+                      <td className="py-2.5 pl-2 text-right">
+                        <button
+                          onClick={() => deleteItem(it)}
+                          className="rounded-lg p-1 text-faint opacity-0 transition hover:text-bad group-hover:opacity-100"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div className="mt-3 flex items-center justify-between border-t border-line/[0.08] pt-3 text-sm">
+                <span className="text-muted">{eco.units} prendas · ingresos</span>
+                <span className="font-semibold tabular-nums">{eur(eco.revenue)}</span>
+              </div>
+            </div>
+          )}
+        </Section>
+      )}
 
       {/* Gastos */}
-      <Section
-        title="Gastos del pedido"
-        icon={<Receipt size={16} />}
-        action={
-          <button className="btn-soft text-xs" onClick={() => setExpOpen(true)}>
-            <Plus size={14} /> Añadir
-          </button>
-        }
-      >
-        {expenses.length === 0 ? (
-          <Empty text="Sin gastos extra (DTF, envíos…) asociados." />
-        ) : (
-          <div className="divide-y divide-line/[0.06]">
-            {expenses.map((x) => (
-              <div key={x.id} className="group flex items-center gap-3 py-2.5 text-sm">
-                <span className={`chip ${EXPENSE_CAT_META[x.category]?.cls}`}>
-                  {EXPENSE_CAT_META[x.category]?.label}
-                </span>
-                <span className="min-w-0 flex-1 truncate">
-                  {x.description || "—"}
-                  {x.dtf_meters ? ` · ${meters(x.dtf_meters)}` : ""}
-                </span>
-                <span className="tabular-nums text-bad">−{eur(x.amount)}</span>
-                <button
-                  onClick={() => deleteExpense(x)}
-                  className="rounded-lg p-1 text-faint opacity-0 transition hover:text-bad group-hover:opacity-100"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </Section>
+      {tab === "gastos" && (
+        <Section
+          title="Gastos del pedido"
+          icon={<Receipt size={16} />}
+          action={
+            <button className="btn-soft text-xs" onClick={() => setExpOpen(true)}>
+              <Plus size={14} /> Añadir
+            </button>
+          }
+        >
+          {expenses.length === 0 ? (
+            <Empty text="Sin gastos extra (DTF, envíos…) asociados." />
+          ) : (
+            <div className="divide-y divide-line/[0.06]">
+              {expenses.map((x) => (
+                <div key={x.id} className="group flex items-center gap-3 py-2.5 text-sm">
+                  <span className={`chip ${EXPENSE_CAT_META[x.category]?.cls}`}>
+                    {EXPENSE_CAT_META[x.category]?.label}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {x.description || "—"}
+                    {x.dtf_meters ? ` · ${meters(x.dtf_meters)}` : ""}
+                  </span>
+                  <span className="tabular-nums text-bad">−{eur(x.amount)}</span>
+                  <button
+                    onClick={() => deleteExpense(x)}
+                    className="rounded-lg p-1 text-faint opacity-0 transition hover:text-bad group-hover:opacity-100"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </Section>
+      )}
 
       {/* Archivos */}
-      <Section title="Archivos" icon={<Paperclip size={16} />}>
-        <div className="mb-3 flex flex-wrap gap-2">
-          {FILE_KINDS.map((k) => (
-            <label
-              key={k.value}
-              className="btn-soft cursor-pointer text-xs"
-            >
-              {k.icon} {k.label}
-              <input
-                type="file"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) uploadKind(k.value, file);
-                  e.target.value = "";
-                }}
-              />
-            </label>
-          ))}
-        </div>
-        {files.length === 0 ? (
-          <Empty text="Sube aquí los diseños, el DTF y las facturas de proveedor." />
-        ) : (
-          <div className="grid gap-2 sm:grid-cols-2">
-            {files.map((f) => (
-              <div
-                key={f.id}
-                className="group flex items-center gap-2 rounded-xl border border-line/[0.08] bg-white/[0.02] p-2.5"
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-muted">
-                  {FILE_KINDS.find((k) => k.value === f.kind)?.icon}
-                </span>
-                <button
-                  onClick={() => openFile(f)}
-                  className="min-w-0 flex-1 text-left"
-                >
-                  <p className="truncate text-sm">{f.file_name}</p>
-                  <p className="text-xs capitalize text-faint">
-                    {FILE_KINDS.find((k) => k.value === f.kind)?.label}
-                  </p>
-                </button>
-                <button
-                  onClick={() => deleteFile(f)}
-                  className="rounded-lg p-1.5 text-faint opacity-0 transition hover:text-bad group-hover:opacity-100"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
+      {tab === "archivos" && (
+        <Section title="Archivos" icon={<Paperclip size={16} />}>
+          <div className="mb-3 flex flex-wrap gap-2">
+            {FILE_KINDS.map((k) => (
+              <label key={k.value} className="btn-soft cursor-pointer text-xs">
+                {k.icon} {k.label}
+                <input
+                  type="file"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) uploadKind(k.value, file);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
             ))}
           </div>
-        )}
-      </Section>
+          {files.length === 0 ? (
+            <Empty text="Sube aquí los diseños, el DTF y las facturas de proveedor." />
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {files.map((f) => (
+                <div
+                  key={f.id}
+                  className="group flex items-center gap-2 rounded-xl border border-line/[0.08] bg-white/[0.02] p-2.5"
+                >
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-muted">
+                    {FILE_KINDS.find((k) => k.value === f.kind)?.icon}
+                  </span>
+                  <button onClick={() => openFile(f)} className="min-w-0 flex-1 text-left">
+                    <p className="truncate text-sm">{f.file_name}</p>
+                    <p className="text-xs capitalize text-faint">
+                      {FILE_KINDS.find((k) => k.value === f.kind)?.label}
+                    </p>
+                  </button>
+                  <button
+                    onClick={() => deleteFile(f)}
+                    className="rounded-lg p-1.5 text-faint opacity-0 transition hover:text-bad group-hover:opacity-100"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </Section>
+      )}
 
       {/* Facturas */}
-      <Section
-        title="Facturas"
-        icon={<FileText size={16} />}
-        action={
-          <Link
-            href={`/facturas/nueva?order=${id}`}
-            className="btn-primary text-xs"
-          >
-            <Sparkles size={14} /> Generar factura con IA
-          </Link>
-        }
-      >
-        {invoices.length === 0 ? (
-          <Empty text="Genera una factura o presupuesto para este pedido." />
-        ) : (
-          <div className="divide-y divide-line/[0.06]">
-            {invoices.map((inv) => (
-              <Link
-                key={inv.id}
-                href={`/facturas/${inv.id}`}
-                className="flex items-center gap-3 py-2.5 text-sm transition hover:text-accent"
-              >
-                <FileText size={15} className="text-faint" />
-                <span className="flex-1">
-                  {inv.type === "factura" ? "Hoja de cobro" : "Presupuesto"}{" "}
-                  {inv.number ?? ""}
-                </span>
-                <Badge
-                  label={inv.status}
-                  className="bg-white/5 text-muted capitalize"
-                />
-                <span className="font-medium tabular-nums">{eur(inv.total)}</span>
-              </Link>
-            ))}
-          </div>
-        )}
-      </Section>
+      {tab === "facturas" && (
+        <Section
+          title="Hojas de cobro"
+          icon={<FileText size={16} />}
+          action={
+            <Link href={`/facturas/nueva?order=${id}`} className="btn-primary text-xs">
+              <Sparkles size={14} /> Generar con IA
+            </Link>
+          }
+        >
+          {invoices.length === 0 ? (
+            <Empty text="Genera una hoja de cobro o presupuesto para este pedido." />
+          ) : (
+            <div className="divide-y divide-line/[0.06]">
+              {invoices.map((inv) => (
+                <Link
+                  key={inv.id}
+                  href={`/facturas/${inv.id}`}
+                  className="flex items-center gap-3 py-2.5 text-sm transition hover:text-accent"
+                >
+                  <FileText size={15} className="text-faint" />
+                  <span className="flex-1">
+                    {inv.type === "factura" ? "Hoja de cobro" : "Presupuesto"}{" "}
+                    {inv.number ?? ""}
+                  </span>
+                  <Badge label={inv.status} className="bg-white/5 text-muted capitalize" />
+                  <span className="font-medium tabular-nums">{eur(inv.total)}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </Section>
+      )}
+
+      {/* Tiempo */}
+      {tab === "tiempo" && (
+        <Section
+          title="Tiempo"
+          icon={<Clock size={16} />}
+          action={
+            <Link href="/taller" className="btn-soft text-xs">
+              <Clock size={14} /> Cronometrar
+            </Link>
+          }
+        >
+          {times.length === 0 ? (
+            <Empty text="Aún no has cronometrado tiempo en este pedido. Hazlo desde el Taller." />
+          ) : (
+            <div className="divide-y divide-line/[0.06]">
+              {times.map((t) => (
+                <div key={t.id} className="flex items-center gap-3 py-2.5 text-sm">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/10 text-accent">
+                    <Clock size={15} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate">{t.note || "Sesión de trabajo"}</p>
+                    <p className="text-xs text-faint">{fmtDateTime(t.start_time)}</p>
+                  </div>
+                  <span className="tabular-nums text-muted">
+                    {fmtDuration(t.duration_seconds || 0)}
+                  </span>
+                </div>
+              ))}
+              <div className="flex items-center justify-between pt-3 text-sm font-semibold">
+                <span>Total</span>
+                <span className="tabular-nums text-accent">{fmtDuration(totalSeconds)}</span>
+              </div>
+            </div>
+          )}
+        </Section>
+      )}
 
       {/* Acciones */}
       <div className="flex flex-wrap items-center gap-2 pt-2">
