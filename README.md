@@ -32,12 +32,23 @@ NEXT_PUBLIC_SUPABASE_URL=https://uqqjmdgmdcrdfhoehydp.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<tu anon key de Supabase>
 ANTHROPIC_API_KEY=<tu clave de Anthropic>
 ANTHROPIC_MODEL=claude-opus-5-5
+SUPABASE_SERVICE_ROLE_KEY=<tu service_role key de Supabase>
 ```
 
 - La `ANON_KEY` es pública (segura en el cliente).
 - La `ANTHROPIC_API_KEY` se consigue en <https://console.anthropic.com/>. Sin ella, todo
   funciona salvo el botón "Analizar con IA".
 - `ANTHROPIC_MODEL` es opcional; puedes poner `claude-sonnet-5-5` para abaratar el análisis.
+- La `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API → *service_role*) es
+  **secreta, solo servidor, NO lleva `NEXT_PUBLIC_`**. Se usa para crear los logins de los
+  clientes del portal. Sin ella, el portal funciona pero no puedes crear clientes nuevos.
+
+## Portal del cliente (`/cliente`)
+
+Cada cliente entra en `/cliente` con el **usuario + código** que le das desde el panel
+(*Portal cliente → Nuevo cliente*) y solo ve su propio proyecto (aislado por RLS).
+
+Cliente de prueba ya sembrado: usuario **`demo`**, código **`vilgoa-demo`**.
 
 ## Desarrollo local
 

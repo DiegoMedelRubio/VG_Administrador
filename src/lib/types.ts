@@ -198,6 +198,58 @@ export interface OrderFile {
   created_at: string;
 }
 
+// --- Portal del cliente ---
+export type ProjectStatus =
+  | "borrador"
+  | "nuevo"
+  | "en_revision"
+  | "necesita_medidas"
+  | "cambios_pedidos"
+  | "aprobado"
+  | "en_produccion"
+  | "listo";
+
+export interface Project {
+  id: string;
+  admin_user_id: string;
+  client_user_id: string | null;
+  client_id: string | null;
+  username: string;
+  name: string;
+  status: ProjectStatus;
+  needs_measurements: boolean;
+  admin_note: string | null;
+  created_at: string;
+  updated_at: string;
+  submission?: ClientSubmission | null;
+}
+
+export interface SizeRow {
+  talla: string;
+  cantidad: number;
+}
+export interface NameRow {
+  nombre: string;
+  numero?: string;
+  talla?: string;
+}
+
+export interface ClientSubmission {
+  id: string;
+  project_id: string;
+  garment_type: string | null;
+  garment_photo_url: string | null;
+  garment_color: string | null;
+  sizes: SizeRow[];
+  names: NameRow[];
+  has_sizes: boolean;
+  notes: string | null;
+  status: "borrador" | "enviado" | "en_revision" | "cambios_pedidos" | "aprobado";
+  submitted_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 // --- Resultado del análisis IA de DTF ---
 export interface DtfPriceOption {
   label: string;

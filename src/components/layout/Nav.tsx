@@ -18,6 +18,7 @@ import {
   ArrowLeftRight,
   Settings,
   Scissors,
+  Share2,
   LogOut,
   Menu,
   X,
@@ -32,6 +33,7 @@ const NAV = [
   { href: "/facturas", label: "Facturas", icon: FileText },
   { href: "/modelos", label: "Modelos", icon: Shirt },
   { href: "/clientes", label: "Clientes", icon: Users },
+  { href: "/clientes-pedidos", label: "Portal cliente", icon: Share2 },
   { href: "/importar", label: "Importar / Exportar", icon: ArrowLeftRight },
   { href: "/ajustes", label: "Ajustes", icon: Settings },
 ];
