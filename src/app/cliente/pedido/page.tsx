@@ -204,12 +204,13 @@ export default function PedidoWizardPage() {
   /* ---------- subir diseños ---------- */
   async function addDesigns(files: FileList | null) {
     if (!files || !project) return;
+    const arr = Array.from(files); // copiar antes de que el onChange limpie el input
     setUploading(true);
     try {
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      for (const file of Array.from(files)) {
+      for (const file of arr) {
         const { path } = await uploadPortalFile(supabase, file, project.id, "designs");
         const { data } = await supabase
           .from("project_designs")
