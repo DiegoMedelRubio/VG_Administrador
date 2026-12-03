@@ -697,6 +697,25 @@ export default function PedidoWizardPage() {
       {/* ---------- 2: Editor de boceto ---------- */}
       {step === 2 && (
         <Section title="Coloca tus diseños" hint={personalized ? "Mueve los diseños y la zona del nombre (en la espalda)." : "Arrastra para mover. Toca un elemento para escalar o girar."}>
+          {/* Interruptor de nombre por persona, visible donde se ve la prenda */}
+          <button
+            onClick={() => setPersonalization(!personalized)}
+            className={`mb-3 flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left transition ${personalized ? "border-accent bg-accent/10" : "border-line/10 bg-white/[0.03] hover:bg-white/[0.05]"}`}
+          >
+            <span className="flex items-center gap-2.5">
+              <Tag size={17} className={personalized ? "text-accent" : "text-muted"} />
+              <span>
+                <b className="block text-sm">Nombre o dorsal por persona</b>
+                <span className="text-xs text-muted">
+                  {personalized ? "Activado · cada prenda llevará un nombre detrás" : "Desactivado · todas las prendas iguales"}
+                </span>
+              </span>
+            </span>
+            <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${personalized ? "bg-accent" : "bg-white/15"}`}>
+              <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${personalized ? "left-[22px]" : "left-0.5"}`} />
+            </span>
+          </button>
+
           <div className="mb-3 flex gap-1 rounded-xl bg-white/[0.05] p-1">
             {(["front", "back"] as const).map((s) => (
               <button
@@ -774,7 +793,7 @@ export default function PedidoWizardPage() {
           )}
           {/* controles de la zona del nombre */}
           {selIsZone && nameZone && (
-            <Controls title="Zona del nombre (igual en todas; cada persona cambia el texto)" accent scale={nameZone.scale} rot={nameZone.rot} onScale={(v) => updateZone({ scale: v })} onRot={(v) => updateZone({ rot: v })} />
+            <Controls title="Zona del nombre (igual en todas; cada persona cambia el texto)" accent onDelete={() => setPersonalization(false)} scale={nameZone.scale} rot={nameZone.rot} onScale={(v) => updateZone({ scale: v })} onRot={(v) => updateZone({ rot: v })} />
           )}
         </Section>
       )}
