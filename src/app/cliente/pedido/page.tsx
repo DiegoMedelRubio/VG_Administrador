@@ -204,26 +204,22 @@ export default function PedidoWizardPage() {
   /* ---------- subir diseños ---------- */
   async function addDesigns(files: FileList | null) {
     const arr = files ? Array.from(files) : []; // copiar antes de que el onChange limpie el input
-    console.log("[VG] addDesigns", arr.length, "project:", project?.id);
     if (arr.length === 0 || !project) return;
     setUploading(true);
     try {
       for (const file of arr) {
         const { path } = await uploadPortalFile(supabase, file, project.id, "designs");
-        console.log("[VG] subido a storage:", path);
-        const { data, error } = await supabase
+        const { data } = await supabase
           .from("project_designs")
           .insert({ project_id: project.id, file_url: path, file_name: file.name })
           .select("id")
           .single();
-        console.log("[VG] insert:", error?.message ?? ("ok " + data?.id));
         setDesigns((d) => [
           ...d,
           { id: data?.id ?? path, path, name: file.name, url: URL.createObjectURL(file) },
         ]);
       }
     } catch (e) {
-      console.error("[VG] addDesigns error:", e);
       toast(e instanceof Error ? e.message : "Error al subir", "error");
     } finally {
       setUploading(false);
@@ -394,7 +390,9 @@ export default function PedidoWizardPage() {
     if (!project) return;
     setBusy(true);
     try {
-      // componer y subir PNG del boceto (si hay)
+      // 1) guardar primero el borrador (envía submission + datos base del boceto)
+      await saveDraft(true);
+      // 2) componer y subir PNG del boceto (si hay)
       let frontPath: string | null = null;
       let backPath: string | null = null;
       const fb = await exportSide("front");
@@ -426,7 +424,6 @@ export default function PedidoWizardPage() {
           })
           .eq("id", mockupId);
       }
-      await saveDraft(true);
       setDone(true);
       window.scrollTo({ top: 0 });
     } catch (e) {
