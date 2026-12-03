@@ -113,6 +113,7 @@ export default function PedidoWizardPage() {
   const [sel, setSel] = useState<string | null>(null); // id de diseño o "namezone"
   const [personalized, setPersonalized] = useState(false);
   const [nameZone, setNameZone] = useState<Zone | null>(null);
+  const [nameSide, setNameSide] = useState<"front" | "back">("back");
   const [hasSizes, setHasSizes] = useState<boolean | null>(null);
   const [sizes, setSizes] = useState<SizeRow[]>([{ talla: "M", cantidad: 1 }]);
   const [namesMode, setNamesMode] = useState<"table" | "paste">("table");
@@ -168,6 +169,7 @@ export default function PedidoWizardPage() {
                   nameSettings?: Partial<NameSettings>;
                   personalized?: boolean;
                   nameZone?: Zone;
+                  nameSide?: "front" | "back";
                   commonImage?: string | null;
                 }
               | null;
@@ -209,6 +211,7 @@ export default function PedidoWizardPage() {
       if (mk.data?.nameSettings) setNameSettings({ ...DEFAULT_NAME_SETTINGS, ...mk.data.nameSettings });
       if (mk.data?.personalized) setPersonalized(true);
       setNameZone(mk.data?.nameZone ?? (mk.data?.personalized ? DEFAULT_ZONE : null));
+      if (mk.data?.nameSide) setNameSide(mk.data.nameSide);
       if (mk.data?.custom?.front) {
         const u = await downloadBlobUrl(supabase, mk.data.custom.front);
         if (u) setCustomFront({ path: mk.data.custom.front, url: u });
@@ -267,9 +270,18 @@ export default function PedidoWizardPage() {
   const frontBase = isOtra ? customFront?.url ?? null : col?.front ?? null;
   const backBase = isOtra ? customBack?.url ?? null : col?.back ?? null;
   const sideImg = side === "front" ? frontBase : backBase;
+  const zoneBase = nameSide === "front" ? frontBase : backBase;
   const designOf = (path: string) => designs.find((d) => d.path === path);
   const selPl = placements.find((p) => p.id === sel) ?? null;
   const selIsZone = sel === "namezone";
+
+  // Si la cara elegida para el nombre no tiene foto (p. ej. peto, sudadera sin espalda),
+  // pásalo a la cara que sí la tiene (detrás si existe, si no delante).
+  useEffect(() => {
+    if (!personalized) return;
+    if (nameSide === "back" && !backBase && frontBase) setNameSide("front");
+    else if (nameSide === "front" && !frontBase && backBase) setNameSide("back");
+  }, [personalized, nameSide, frontBase, backBase]);
 
   // url de la imagen (segundo elemento) para una persona dada
   const personImageUrl = (row?: NameRow): string | undefined => {
@@ -366,7 +378,14 @@ export default function PedidoWizardPage() {
   }
   function setPersonalization(on: boolean) {
     setPersonalized(on);
-    if (on && !nameZone) setNameZone(DEFAULT_ZONE);
+    if (on) {
+      if (!nameZone) setNameZone(DEFAULT_ZONE);
+      // por defecto, la cara con foto por detrás; si no hay, delante
+      const hasBack = isOtra ? !!customBack : !!findColor(garmentId, color)?.back;
+      const ns = hasBack ? "back" : "front";
+      setNameSide(ns);
+      setSide(ns);
+    }
     setSel(null);
   }
 
@@ -404,6 +423,7 @@ export default function PedidoWizardPage() {
         nameSettings,
         personalized,
         nameZone,
+        nameSide,
         commonImage: commonImage?.path ?? null,
       };
       if (mockupId) {
@@ -424,7 +444,7 @@ export default function PedidoWizardPage() {
       }
       return sid;
     },
-    [project, supabase, garmentId, color, sizes, names, hasSizes, notes, subId, placements, mockupId, customFront, customBack, colorNote, nameSettings, personalized, nameZone, commonImage],
+    [project, supabase, garmentId, color, sizes, names, hasSizes, notes, subId, placements, mockupId, customFront, customBack, colorNote, nameSettings, personalized, nameZone, nameSide, commonImage],
   );
 
   /* ---------- exportar boceto a PNG ---------- */
@@ -432,7 +452,7 @@ export default function PedidoWizardPage() {
     const c = findColor(garmentId, color);
     const src = isOtra ? (s === "front" ? customFront?.url : customBack?.url) : s === "front" ? c?.front : c?.back;
     const pls = placements.filter((p) => p.side === s);
-    const drawZone = s === "back" && personalized && !!nameZone;
+    const drawZone = s === nameSide && personalized && !!nameZone;
     if (!src || (pls.length === 0 && !drawZone)) return null;
     const S = 1000;
     const canvas = document.createElement("canvas");
@@ -568,6 +588,7 @@ export default function PedidoWizardPage() {
               nameSettings,
               personalized,
               nameZone,
+              nameSide,
               commonImage: commonImage?.path ?? null,
               frontPath,
               backPath,
@@ -883,7 +904,7 @@ export default function PedidoWizardPage() {
                 </div>
               );
             })}
-            {personalized && side === "back" && nameZone && (
+            {personalized && side === nameSide && nameZone && (
               <div
                 onPointerDown={(e) => { e.stopPropagation(); setSel("namezone"); dragRef.current = "namezone"; }}
                 className={`absolute cursor-grab rounded ${selIsZone ? "outline outline-2 outline-accent" : "outline-dashed outline-1 outline-accent/50"}`}
@@ -894,8 +915,24 @@ export default function PedidoWizardPage() {
             )}
           </div>
 
-          {personalized && side === "front" && (
-            <p className="mt-2 text-xs text-accent">La zona personalizada está en la parte de <b>detrás</b>.</p>
+          {personalized && (
+            <div className="mt-2 flex items-center gap-2 text-xs text-muted">
+              <span>La parte personalizada va en:</span>
+              {(["front", "back"] as const)
+                .filter((sd) => (sd === "front" ? frontBase : backBase))
+                .map((sd) => (
+                  <button
+                    key={sd}
+                    onClick={() => { setNameSide(sd); setSide(sd); setSel(null); }}
+                    className={`rounded-lg px-2.5 py-1 font-medium transition ${nameSide === sd ? "bg-accent/15 text-accent" : "bg-white/5 text-muted hover:text-ink"}`}
+                  >
+                    {sd === "front" ? "Delante" : "Detrás"}
+                  </button>
+                ))}
+            </div>
+          )}
+          {personalized && side !== nameSide && (
+            <p className="mt-1 text-xs text-accent">La zona personalizada está en la parte de <b>{nameSide === "front" ? "delante" : "detrás"}</b>.</p>
           )}
 
           {/* añadir diseño */}
@@ -1098,10 +1135,10 @@ export default function PedidoWizardPage() {
                 ))}
               </div>
 
-              {backBase && nameZone && (
+              {zoneBase && nameZone && (
                 <div className="mt-4">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs font-medium text-muted">Vista previa de la espalda</p>
+                    <p className="text-xs font-medium text-muted">Vista previa ({nameSide === "front" ? "delante" : "detrás"})</p>
                     <div className="flex items-center gap-2 text-xs text-muted">
                       <button onClick={() => setPerson((p) => (p - 1 + names.length) % names.length)} className="rounded-lg bg-white/5 p-1"><ChevronLeft size={15} /></button>
                       <span className="flex items-center gap-1"><User size={12} /> {Math.min(person, names.length - 1) + 1}/{names.length}</span>
@@ -1110,8 +1147,8 @@ export default function PedidoWizardPage() {
                   </div>
                   <div className="cq relative mx-auto mt-2 aspect-square w-full max-w-[280px] overflow-hidden rounded-2xl border border-line/10 bg-white">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={backBase} alt="" className="h-full w-full object-contain" />
-                    {placements.filter((p) => p.side === "back").map((p) => {
+                    <img src={zoneBase} alt="" className="h-full w-full object-contain" />
+                    {placements.filter((p) => p.side === nameSide).map((p) => {
                       const d = designOf(p.designPath);
                       if (!d) return null;
                       return (
@@ -1155,7 +1192,7 @@ export default function PedidoWizardPage() {
                       </div>
                     );
                   })}
-                  {s === "back" && personalized && nameZone && (
+                  {s === nameSide && personalized && nameZone && (
                     <div className="absolute" style={{ left: `${nameZone.x * 100}%`, top: `${nameZone.y * 100}%`, transform: `translate(-50%,-50%) rotate(${nameZone.rot}deg)` }}>
                       <NameBlock placeholder name={names[0]?.nombre || "NOMBRE"} number={names[0]?.numero || "00"} imageUrl={personImageUrl(names[0])} settings={nameSettings} scale={nameZone.scale} />
                     </div>
