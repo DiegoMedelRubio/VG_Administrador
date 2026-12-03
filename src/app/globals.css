@@ -30,6 +30,11 @@
   font-weight: 900;
 }
 
+/* Contenedor para escalar texto con cqw (zona del nombre del boceto) */
+.cq {
+  container-type: inline-size;
+}
+
 :root {
   /* Tema oscuro "Vilgoa" — minimalista, premium */
   --bg: 8 9 14;
