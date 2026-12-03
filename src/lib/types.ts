@@ -233,6 +233,7 @@ export interface NameRow {
   nombre: string;
   numero?: string;
   talla?: string;
+  imagen?: string; // ruta de la imagen propia de esta persona (bucket privado)
 }
 
 export interface ClientSubmission {

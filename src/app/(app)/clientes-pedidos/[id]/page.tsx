@@ -43,8 +43,25 @@ interface MockupRow {
     frontPath?: string;
     backPath?: string;
     colorNote?: string;
+    personalized?: boolean;
+    commonImage?: string | null;
+    nameSettings?: {
+      showName?: boolean;
+      second?: "ninguno" | "numero" | "imagen";
+      imageMode?: "comun" | "porPersona";
+    };
     history?: { version: number; frontPath: string | null; backPath: string | null; at: string }[];
   } | null;
+}
+
+function describePersonalization(s: MockupRow["data"]): string {
+  const ns = s?.nameSettings;
+  if (!s?.personalized || !ns) return "";
+  const parts: string[] = [];
+  if (ns.showName) parts.push("Nombre");
+  if (ns.second === "numero") parts.push("Número");
+  if (ns.second === "imagen") parts.push(ns.imageMode === "comun" ? "Imagen común" : "Imagen por persona");
+  return parts.join(" + ");
 }
 
 export default function ClientePedidoDetail() {
@@ -352,16 +369,29 @@ export default function ClientePedidoDetail() {
           )}
         </div>
         <div className="card p-5">
-          <h2 className="mb-3 font-semibold">Nombres {names.length > 0 && <span className="text-muted">· {names.length}</span>}</h2>
+          <h2 className="mb-1 font-semibold">Personas {names.length > 0 && <span className="text-muted">· {names.length}</span>}</h2>
+          {mockup?.data?.personalized && describePersonalization(mockup.data) && (
+            <p className="mb-3 text-xs text-accent">Cada prenda lleva: {describePersonalization(mockup.data)}</p>
+          )}
+          {mockup?.data?.commonImage && (
+            <button onClick={() => openDesign(mockup.data!.commonImage!)} className="mb-3 inline-flex items-center gap-1.5 text-xs text-accent hover:underline">
+              <Download size={13} /> Ver imagen común
+            </button>
+          )}
           {names.length === 0 ? (
-            <p className="text-sm text-faint">Sin nombres.</p>
+            <p className="text-sm text-faint">Sin personas.</p>
           ) : (
-            <div className="max-h-40 space-y-1 overflow-y-auto text-sm">
+            <div className="max-h-56 space-y-1 overflow-y-auto text-sm">
               {names.map((n, i) => (
-                <div key={i} className="flex justify-between border-b border-line/[0.05] pb-1">
-                  <span>{n.nombre}</span>
-                  <span className="text-muted">
+                <div key={i} className="flex items-center justify-between gap-2 border-b border-line/[0.05] pb-1">
+                  <span className="truncate">{n.nombre || <span className="text-faint">(sin nombre)</span>}</span>
+                  <span className="flex shrink-0 items-center gap-2 text-muted">
                     {n.numero ? `#${n.numero}` : ""} {n.talla || ""}
+                    {n.imagen && (
+                      <button onClick={() => openDesign(n.imagen!)} className="inline-flex items-center gap-1 text-accent hover:underline">
+                        <Download size={12} /> img
+                      </button>
+                    )}
                   </span>
                 </div>
               ))}
