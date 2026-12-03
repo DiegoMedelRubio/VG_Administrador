@@ -35,8 +35,16 @@ interface Msg {
 }
 interface MockupRow {
   id: string;
+  version?: number;
   image_url: string | null;
-  data: { garmentId?: string; color?: string; frontPath?: string; backPath?: string } | null;
+  data: {
+    garmentId?: string;
+    color?: string;
+    frontPath?: string;
+    backPath?: string;
+    colorNote?: string;
+    history?: { version: number; frontPath: string | null; backPath: string | null; at: string }[];
+  } | null;
 }
 
 export default function ClientePedidoDetail() {
@@ -258,7 +266,8 @@ export default function ClientePedidoDetail() {
       {/* Boceto */}
       <div className="card p-5">
         <h2 className="mb-3 flex items-center gap-2 font-semibold">
-          <Shirt size={16} className="text-muted" /> Boceto · {g?.short} {colLabel}
+          <Shirt size={16} className="text-muted" /> Boceto ·{" "}
+          {g ? `${g.short} ${colLabel ?? ""}` : `Prenda propia${mockup?.data?.colorNote ? ` · ${mockup.data.colorNote}` : ""}`}
         </h2>
         {frontUrl || backUrl ? (
           <div className="grid grid-cols-2 gap-3">
@@ -269,6 +278,37 @@ export default function ClientePedidoDetail() {
           <p className="text-sm text-faint">Sin boceto. El cliente eligió prenda y color pero no colocó diseños.</p>
         )}
       </div>
+
+      {/* Historial de versiones */}
+      {(mockup?.data?.history?.length ?? 0) > 1 && (
+        <div className="card p-5">
+          <h2 className="mb-3 font-semibold">Versiones del boceto</h2>
+          <div className="space-y-2 text-sm">
+            {mockup!
+              .data!.history!.slice()
+              .reverse()
+              .map((h, i) => (
+                <div key={i} className="flex items-center justify-between border-b border-line/[0.05] pb-1.5">
+                  <span className="text-muted">
+                    Versión {h.version} · {fmtDateTime(h.at)}
+                  </span>
+                  <div className="flex gap-3">
+                    {h.frontPath && (
+                      <button onClick={() => openDesign(h.frontPath!)} className="text-accent hover:underline">
+                        Delante
+                      </button>
+                    )}
+                    {h.backPath && (
+                      <button onClick={() => openDesign(h.backPath!)} className="text-accent hover:underline">
+                        Detrás
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
 
       {/* Diseños originales */}
       <div className="card p-5">

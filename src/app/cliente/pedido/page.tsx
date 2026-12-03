@@ -21,7 +21,18 @@ import {
   ChevronLeft,
   ChevronRight,
   PartyPopper,
+  Upload,
+  AlertTriangle,
+  Palette,
+  User,
 } from "lucide-react";
+
+type NameSettings = { numPos: "abajo" | "arriba"; color: string; font: "sans" | "serif" | "mono" };
+const FONT_FAMILY: Record<NameSettings["font"], string> = {
+  sans: "var(--sans)",
+  serif: "'Playfair Display', Georgia, serif",
+  mono: "ui-monospace, monospace",
+};
 
 const STEPS = ["Diseños", "Prenda", "Boceto", "Tallas", "Nombres", "Enviar"];
 const SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL"];
@@ -69,6 +80,11 @@ export default function PedidoWizardPage() {
   const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [customFront, setCustomFront] = useState<{ path: string; url: string } | null>(null);
+  const [customBack, setCustomBack] = useState<{ path: string; url: string } | null>(null);
+  const [colorNote, setColorNote] = useState("");
+  const [nameSettings, setNameSettings] = useState<NameSettings>({ numPos: "abajo", color: "#ffffff", font: "sans" });
+  const [person, setPerson] = useState(0);
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<string | null>(null);
@@ -92,7 +108,19 @@ export default function PedidoWizardPage() {
     const p = data as
       | (Project & {
           client_submissions: ClientSubmission[];
-          mockups: { id: string; data: { garmentId?: string; color?: string; placements?: Placement[] } | null }[];
+          mockups: {
+            id: string;
+            data:
+              | {
+                  garmentId?: string;
+                  color?: string;
+                  placements?: Placement[];
+                  custom?: { front: string | null; back: string | null };
+                  colorNote?: string;
+                  nameSettings?: NameSettings;
+                }
+              | null;
+          }[];
           project_designs: { id: string; file_url: string; file_name: string }[];
         })
       | null;
@@ -118,6 +146,16 @@ export default function PedidoWizardPage() {
       if (mk.data?.garmentId) setGarmentId(mk.data.garmentId);
       if (mk.data?.color) setColor(mk.data.color);
       if (mk.data?.placements) setPlacements(mk.data.placements);
+      if (mk.data?.colorNote) setColorNote(mk.data.colorNote);
+      if (mk.data?.nameSettings) setNameSettings(mk.data.nameSettings);
+      if (mk.data?.custom?.front) {
+        const u = await downloadBlobUrl(supabase, mk.data.custom.front);
+        if (u) setCustomFront({ path: mk.data.custom.front, url: u });
+      }
+      if (mk.data?.custom?.back) {
+        const u = await downloadBlobUrl(supabase, mk.data.custom.back);
+        if (u) setCustomBack({ path: mk.data.custom.back, url: u });
+      }
     }
     // descarga blobs de los diseños
     const ds: DesignItem[] = [];
@@ -154,9 +192,12 @@ export default function PedidoWizardPage() {
     };
   }, []);
 
+  const isOtra = garmentId === "otra";
   const garment = findGarment(garmentId);
   const col = findColor(garmentId, color);
-  const sideImg = side === "front" ? col?.front : col?.back;
+  const frontBase = isOtra ? customFront?.url ?? null : col?.front ?? null;
+  const backBase = isOtra ? customBack?.url ?? null : col?.back ?? null;
+  const sideImg = side === "front" ? frontBase : backBase;
   const designOf = (path: string) => designs.find((d) => d.path === path);
   const selPl = placements.find((p) => p.id === sel) ?? null;
 
@@ -190,6 +231,21 @@ export default function PedidoWizardPage() {
     await supabase.from("project_designs").delete().eq("id", d.id);
     setDesigns((x) => x.filter((y) => y.id !== d.id));
     setPlacements((ps) => ps.filter((p) => p.designPath !== d.path));
+  }
+
+  async function addCustomGarment(file: File | undefined, which: "front" | "back") {
+    if (!file || !project) return;
+    setUploading(true);
+    try {
+      const { path } = await uploadPortalFile(supabase, file, project.id, "garment");
+      const url = URL.createObjectURL(file);
+      if (which === "front") setCustomFront({ path, url });
+      else setCustomBack({ path, url });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Error", "error");
+    } finally {
+      setUploading(false);
+    }
   }
 
   function addPlacement(designPath: string) {
@@ -233,7 +289,14 @@ export default function PedidoWizardPage() {
         sid = data?.id ?? null;
         setSubId(sid);
       }
-      const mkData = { garmentId, color, placements };
+      const mkData = {
+        garmentId,
+        color,
+        placements,
+        custom: { front: customFront?.path ?? null, back: customBack?.path ?? null },
+        colorNote,
+        nameSettings,
+      };
       if (mockupId) {
         await supabase.from("mockups").update({ data: mkData }).eq("id", mockupId);
       } else {
@@ -254,13 +317,35 @@ export default function PedidoWizardPage() {
       void user;
       return sid;
     },
-    [project, supabase, garmentId, color, sizes, names, hasSizes, notes, subId, placements, mockupId],
+    [
+      project,
+      supabase,
+      garmentId,
+      color,
+      sizes,
+      names,
+      hasSizes,
+      notes,
+      subId,
+      placements,
+      mockupId,
+      customFront,
+      customBack,
+      colorNote,
+      nameSettings,
+    ],
   );
 
   /* ---------- exportar boceto a PNG ---------- */
   async function exportSide(s: "front" | "back"): Promise<Blob | null> {
     const c = findColor(garmentId, color);
-    const src = s === "front" ? c?.front : c?.back;
+    const src = isOtra
+      ? s === "front"
+        ? customFront?.url
+        : customBack?.url
+      : s === "front"
+        ? c?.front
+        : c?.back;
     const pls = placements.filter((p) => p.side === s);
     if (!src || pls.length === 0) return null;
     const S = 1000;
@@ -315,9 +400,28 @@ export default function PedidoWizardPage() {
       const bb = await exportSide("back");
       if (bb) ({ path: backPath } = await uploadPortalFile(supabase, bb, project.id, "mockups", "boceto-detras.png"));
       if (mockupId) {
+        const { data: cur } = await supabase.from("mockups").select("data, version").eq("id", mockupId).single();
+        const prevHistory =
+          (cur?.data?.history as { version: number; frontPath: string | null; backPath: string | null; at: string }[]) || [];
+        const version = cur?.version || 1;
+        const history = [...prevHistory, { version, frontPath, backPath, at: new Date().toISOString() }];
         await supabase
           .from("mockups")
-          .update({ data: { garmentId, color, placements, frontPath, backPath }, image_url: frontPath })
+          .update({
+            data: {
+              garmentId,
+              color,
+              placements,
+              custom: { front: customFront?.path ?? null, back: customBack?.path ?? null },
+              colorNote,
+              nameSettings,
+              frontPath,
+              backPath,
+              history,
+            },
+            image_url: frontPath,
+            version: version + 1,
+          })
           .eq("id", mockupId);
       }
       await saveDraft(true);
@@ -342,17 +446,28 @@ export default function PedidoWizardPage() {
     window.scrollTo({ top: 0 });
   }
 
-  function applyPaste() {
-    const rows: NameRow[] = namesText
+  function parseNameLines(text: string): NameRow[] {
+    return text
+      .replace(/\r/g, "")
       .split("\n")
       .map((l) => l.trim())
       .filter(Boolean)
       .map((l) => {
         const parts = l.split(/[,;\t]/).map((x) => x.trim());
-        return { nombre: parts[0] || "", numero: parts[1] || "", talla: parts[2] || "" };
-      });
+        return { nombre: parts[0] || "", numero: parts[1] || "", talla: (parts[2] || "").toUpperCase() };
+      })
+      .filter((r) => !/^nombre$/i.test(r.nombre)); // descarta cabecera
+  }
+  function applyPaste() {
+    const rows = parseNameLines(namesText);
     setNames(rows);
     toast(`${rows.length} nombres cargados`);
+  }
+  async function importCsv(file: File | undefined) {
+    if (!file) return;
+    const rows = parseNameLines(await file.text());
+    setNames(rows);
+    toast(`${rows.length} nombres importados`);
   }
 
   if (loading) return <PageLoader />;
@@ -383,6 +498,30 @@ export default function PedidoWizardPage() {
     );
 
   const sizesTotal = sizes.reduce((s, r) => s + (Number(r.cantidad) || 0), 0);
+
+  const nameTallaCount = names.reduce<Record<string, number>>((acc, n) => {
+    const t = (n.talla || "?").toUpperCase();
+    acc[t] = (acc[t] || 0) + 1;
+    return acc;
+  }, {});
+  const dupNames = (() => {
+    const seen = new Set<string>();
+    const dup = new Set<string>();
+    names.forEach((n) => {
+      const k = n.nombre.trim().toLowerCase();
+      if (!k) return;
+      if (seen.has(k)) dup.add(n.nombre.trim());
+      seen.add(k);
+    });
+    return [...dup];
+  })();
+  const namesWithoutTalla = names.filter((n) => n.nombre.trim() && !n.talla).length;
+  const nameWarnings: string[] = [];
+  if (dupNames.length) nameWarnings.push(`Nombres repetidos: ${dupNames.join(", ")}`);
+  if (namesWithoutTalla)
+    nameWarnings.push(`${namesWithoutTalla} ${namesWithoutTalla === 1 ? "persona" : "personas"} sin talla`);
+  if (hasSizes === true && names.length > 0 && names.length !== sizesTotal)
+    nameWarnings.push(`La lista tiene ${names.length} personas pero indicaste ${sizesTotal} prendas`);
 
   return (
     <div className="mx-auto min-h-screen max-w-lg px-4 pb-28 pt-5">
@@ -451,6 +590,15 @@ export default function PedidoWizardPage() {
                 {g.short}
               </button>
             ))}
+            <button
+              onClick={() => setGarmentId("otra")}
+              className={`rounded-xl border p-2.5 text-xs font-medium transition ${
+                isOtra ? "border-accent bg-accent/10 text-accent" : "border-line/10 text-muted hover:bg-white/[0.04]"
+              }`}
+            >
+              <ImagePlus size={19} className="mx-auto mb-1.5" />
+              Otra
+            </button>
           </div>
           {garment && (
             <>
@@ -474,6 +622,57 @@ export default function PedidoWizardPage() {
               </div>
             </>
           )}
+          {isOtra && (
+            <div className="mt-4 space-y-3">
+              <p className="text-sm text-muted">
+                Sube una foto de tu prenda (p. ej. una chaqueta). Delante obligatorio, detrás opcional.
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                {(["front", "back"] as const).map((w) => {
+                  const cur = w === "front" ? customFront : customBack;
+                  return (
+                    <label
+                      key={w}
+                      className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border border-dashed border-line/15 bg-white text-faint hover:border-accent/50"
+                    >
+                      {cur ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={cur.url} alt="" className="h-full w-full object-contain" />
+                      ) : (
+                        <>
+                          <Upload size={20} />
+                          <span className="text-xs">{w === "front" ? "Delante" : "Detrás"}</span>
+                        </>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          addCustomGarment(e.target.files?.[0], w);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                  );
+                })}
+              </div>
+              <div>
+                <label className="label flex items-center gap-1.5">
+                  <Palette size={13} /> Color que quieres
+                </label>
+                <input
+                  className="input"
+                  placeholder="Ej. verde botella, negro, Pantone 7484…"
+                  value={colorNote}
+                  onChange={(e) => setColorNote(e.target.value)}
+                />
+                <p className="mt-1 text-xs text-faint">
+                  En fotos propias no cambiamos el color automáticamente; lo apuntamos como nota para Vilgoa.
+                </p>
+              </div>
+            </div>
+          )}
         </Section>
       )}
 
@@ -485,7 +684,7 @@ export default function PedidoWizardPage() {
               <button
                 key={s}
                 onClick={() => { setSide(s); setSel(null); }}
-                disabled={s === "back" && !col?.back}
+                disabled={s === "back" && !backBase}
                 className={`flex-1 rounded-lg py-2 text-sm font-medium transition disabled:opacity-40 ${side === s ? "bg-card text-ink shadow-soft" : "text-muted"}`}
               >
                 {s === "front" ? "Delante" : "Detrás"}
@@ -607,16 +806,23 @@ export default function PedidoWizardPage() {
           <div className="mb-3 flex gap-1 rounded-xl bg-white/[0.05] p-1">
             {(["table", "paste"] as const).map((m) => (
               <button key={m} onClick={() => setNamesMode(m)} className={`flex-1 rounded-lg py-2 text-sm font-medium ${namesMode === m ? "bg-card text-ink shadow-soft" : "text-muted"}`}>
-                {m === "table" ? "Uno a uno" : "Pegar lista"}
+                {m === "table" ? "Uno a uno" : "Pegar / CSV"}
               </button>
             ))}
           </div>
-          {namesMode === "paste" ? (
+          {namesMode === "paste" && (
             <div className="space-y-2">
-              <textarea className="input min-h-[120px] font-mono text-xs" placeholder={"Nombre, número, talla\nMarta, 10, M\nPablo, 7, L"} value={namesText} onChange={(e) => setNamesText(e.target.value)} />
-              <button className="btn-ghost w-full" onClick={applyPaste}>Cargar lista ({namesText.split("\n").filter((l) => l.trim()).length})</button>
+              <textarea className="input min-h-[110px] font-mono text-xs" placeholder={"Nombre, número, talla\nMarta, 10, M\nPablo, 7, L"} value={namesText} onChange={(e) => setNamesText(e.target.value)} />
+              <div className="flex gap-2">
+                <button className="btn-ghost flex-1" onClick={applyPaste}>Cargar lista</button>
+                <label className="btn-soft cursor-pointer">
+                  <Upload size={14} /> Importar CSV
+                  <input type="file" accept=".csv,text/csv,.txt" className="hidden" onChange={(e) => { importCsv(e.target.files?.[0]); e.target.value = ""; }} />
+                </label>
+              </div>
+              <p className="text-xs text-faint">Pega desde Excel o sube un CSV: una persona por línea (nombre, número, talla).</p>
             </div>
-          ) : null}
+          )}
           <div className="mt-3 space-y-2">
             {names.map((n, i) => (
               <div key={i} className="flex gap-2">
@@ -631,6 +837,88 @@ export default function PedidoWizardPage() {
             ))}
             <button className="btn-soft text-xs" onClick={() => setNames((x) => [...x, { nombre: "", numero: "", talla: "" }])}><Plus size={14} /> Añadir persona</button>
           </div>
+
+          {names.length > 0 && (
+            <>
+              {nameWarnings.length > 0 && (
+                <div className="mt-4 space-y-1 rounded-xl bg-warn/10 p-3 text-xs text-warn">
+                  {nameWarnings.map((w, i) => (
+                    <p key={i} className="flex items-center gap-1.5">
+                      <AlertTriangle size={13} /> {w}
+                    </p>
+                  ))}
+                </div>
+              )}
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {Object.entries(nameTallaCount).map(([t, n]) => (
+                  <span key={t} className="chip bg-white/5 text-muted">
+                    {t}: <b className="text-ink">{n}</b>
+                  </span>
+                ))}
+              </div>
+
+              <div className="mt-4 space-y-3 rounded-xl border border-line/10 bg-white/[0.03] p-3">
+                <p className="text-xs font-medium text-muted">Estilo del nombre y dorsal (igual en todas las prendas)</p>
+                <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
+                  <label className="flex items-center gap-1.5">
+                    Número
+                    <select className="input py-1" value={nameSettings.numPos} onChange={(e) => setNameSettings((s) => ({ ...s, numPos: e.target.value as NameSettings["numPos"] }))}>
+                      <option value="abajo">debajo</option>
+                      <option value="arriba">encima</option>
+                    </select>
+                  </label>
+                  <label className="flex items-center gap-1.5">
+                    Letra
+                    <select className="input py-1" value={nameSettings.font} onChange={(e) => setNameSettings((s) => ({ ...s, font: e.target.value as NameSettings["font"] }))}>
+                      <option value="sans">Moderna</option>
+                      <option value="serif">Clásica</option>
+                      <option value="mono">Técnica</option>
+                    </select>
+                  </label>
+                  <label className="flex items-center gap-1.5">
+                    Color
+                    <input type="color" value={nameSettings.color} onChange={(e) => setNameSettings((s) => ({ ...s, color: e.target.value }))} className="h-7 w-9 cursor-pointer rounded border-0 bg-transparent p-0" />
+                  </label>
+                </div>
+              </div>
+
+              {backBase && (
+                <div className="mt-4">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-medium text-muted">Vista previa de la espalda</p>
+                    <div className="flex items-center gap-2 text-xs text-muted">
+                      <button onClick={() => setPerson((p) => (p - 1 + names.length) % names.length)} className="rounded-lg bg-white/5 p-1">
+                        <ChevronLeft size={15} />
+                      </button>
+                      <span className="flex items-center gap-1">
+                        <User size={12} /> {Math.min(person, names.length - 1) + 1}/{names.length}
+                      </span>
+                      <button onClick={() => setPerson((p) => (p + 1) % names.length)} className="rounded-lg bg-white/5 p-1">
+                        <ChevronRight size={15} />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="relative mx-auto mt-2 aspect-square w-full max-w-[280px] overflow-hidden rounded-2xl border border-line/10 bg-white">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={backBase} alt="" className="h-full w-full object-contain" />
+                    {names[Math.min(person, names.length - 1)] && (
+                      <div
+                        className="absolute left-1/2 top-[40%] w-full -translate-x-1/2 -translate-y-1/2 text-center leading-none"
+                        style={{ color: nameSettings.color, fontFamily: FONT_FAMILY[nameSettings.font] }}
+                      >
+                        {(() => {
+                          const n = names[Math.min(person, names.length - 1)];
+                          const num = n.numero ? <div className="text-4xl font-black">{n.numero}</div> : null;
+                          const nombre = <div className="mt-1 text-base font-bold uppercase tracking-wide">{n.nombre || "—"}</div>;
+                          return nameSettings.numPos === "arriba" ? (<>{num}{nombre}</>) : (<>{nombre}{num}</>);
+                        })()}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </Section>
       )}
 
@@ -639,8 +927,7 @@ export default function PedidoWizardPage() {
         <Section title="Revisa y envía" hint="Comprueba que todo está bien.">
           <div className="grid grid-cols-2 gap-2">
             {(["front", "back"] as const).map((s) => {
-              const c = findColor(garmentId, color);
-              const img = s === "front" ? c?.front : c?.back;
+              const img = s === "front" ? frontBase : backBase;
               if (!img) return null;
               return (
                 <div key={s} className="relative aspect-square overflow-hidden rounded-xl border border-line/10 bg-white">
@@ -662,7 +949,7 @@ export default function PedidoWizardPage() {
             })}
           </div>
           <dl className="mt-4 space-y-1.5 text-sm">
-            <Row k="Prenda" v={`${garment?.short} · ${col?.label}`} />
+            <Row k="Prenda" v={isOtra ? `Prenda propia${colorNote ? ` · ${colorNote}` : ""}` : `${garment?.short} · ${col?.label}`} />
             <Row k="Tallas" v={hasSizes === false ? "Necesita tabla de medidas" : `${sizesTotal} prendas`} />
             <Row k="Nombres" v={names.length ? `${names.length} personas` : "—"} />
             <Row k="Diseños" v={`${designs.length}`} />
