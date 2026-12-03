@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
       client_id: body.clientId || null,
       username,
       name: projectName,
-      status: "nuevo",
+      status: "borrador",
     })
     .select("id")
     .single();

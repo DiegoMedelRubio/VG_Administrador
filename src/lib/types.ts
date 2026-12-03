@@ -233,7 +233,22 @@ export interface NameRow {
   nombre: string;
   numero?: string;
   talla?: string;
-  imagen?: string; // ruta de la imagen propia de esta persona (bucket privado)
+  imagen?: string; // compat: ruta de la imagen propia (modelo antiguo de una sola imagen)
+  images?: Record<string, string>; // idPieza -> ruta de la imagen por persona (bucket privado)
+}
+
+// Pieza personalizada independiente (nombre, número o imagen) colocada en el boceto.
+export interface PersoElement {
+  id: string;
+  kind: "nombre" | "numero" | "imagen";
+  side: "front" | "back";
+  zone: { x: number; y: number; scale: number; rot: number };
+  // texto (nombre / numero):
+  color?: string;
+  font?: "sans" | "serif" | "mono";
+  // imagen:
+  imageMode?: "comun" | "porPersona";
+  commonImage?: string | null; // ruta de la imagen común (solo imageMode === "comun")
 }
 
 export interface ClientSubmission {

@@ -7,7 +7,7 @@ import { PageLoader, Spinner } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/Toaster";
 import { uploadPortalFile, downloadBlobUrl } from "@/lib/upload";
 import { GARMENTS, findGarment, findColor } from "@/lib/mockups";
-import type { Project, ClientSubmission, SizeRow, NameRow } from "@/lib/types";
+import type { Project, ClientSubmission, SizeRow, NameRow, PersoElement } from "@/lib/types";
 import {
   ArrowLeft,
   Plus,
@@ -23,43 +23,40 @@ import {
   PartyPopper,
   Upload,
   AlertTriangle,
-  Palette,
   User,
   Users,
   Tag,
+  Type,
+  Hash,
+  Palette,
   Image as ImageIcon,
 } from "lucide-react";
 
-type SecondType = "ninguno" | "numero" | "imagen";
-type NameSettings = {
-  numPos: "abajo" | "arriba";
-  color: string;
-  font: "sans" | "serif" | "mono";
-  showName: boolean;
-  second: SecondType;
-  imageMode: "comun" | "porPersona";
-};
 type Zone = { x: number; y: number; scale: number; rot: number };
+type ElemKind = PersoElement["kind"];
 
-const DEFAULT_NAME_SETTINGS: NameSettings = {
-  numPos: "abajo",
-  color: "#ffffff",
-  font: "sans",
-  showName: true,
-  second: "numero",
-  imageMode: "porPersona",
-};
-const FONT_FAMILY: Record<NameSettings["font"], string> = {
+const FONT_FAMILY: Record<NonNullable<PersoElement["font"]>, string> = {
   sans: "var(--sans)",
   serif: "'Playfair Display', Georgia, serif",
   mono: "ui-monospace, monospace",
 };
+const PIECE_LABEL: Record<ElemKind, string> = { nombre: "Nombre", numero: "Número", imagen: "Imagen" };
 const SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL"];
 const BASE = 0.34; // tamaño base del diseño respecto al lienzo
 const NAME_CQW = 7; // % del ancho del lienzo para el nombre
 const NUM_CQW = 11; // % del ancho del lienzo para el dorsal
 const IMG_CQW = 22; // % del ancho del lienzo para la imagen por persona
-const DEFAULT_ZONE: Zone = { x: 0.5, y: 0.4, scale: 1, rot: 0 };
+
+const uid = () => crypto.randomUUID();
+function defaultZone(kind: ElemKind): Zone {
+  // nombre un poco más arriba, número/imagen debajo
+  return { x: 0.5, y: kind === "nombre" ? 0.36 : 0.52, scale: 1, rot: 0 };
+}
+function newElement(kind: ElemKind, side: "front" | "back"): PersoElement {
+  const base: PersoElement = { id: uid(), kind, side, zone: defaultZone(kind) };
+  if (kind === "imagen") return { ...base, imageMode: "porPersona", commonImage: null };
+  return { ...base, color: "#ffffff", font: "sans" };
+}
 
 interface DesignItem {
   id: string;
@@ -86,12 +83,34 @@ function aggregateSizes(ns: NameRow[]): SizeRow[] {
   return [...m.entries()].map(([talla, cantidad]) => ({ talla, cantidad }));
 }
 
-function describeSettings(s: NameSettings): string {
+function describeElements(els: PersoElement[]): string {
+  if (!els.length) return "Personalizado";
   const parts: string[] = [];
-  if (s.showName) parts.push("Nombre");
-  if (s.second === "numero") parts.push("Número");
-  if (s.second === "imagen") parts.push(s.imageMode === "comun" ? "Imagen común" : "Imagen por persona");
-  return parts.length ? parts.join(" + ") : "Personalizado";
+  if (els.some((e) => e.kind === "nombre")) parts.push("Nombre");
+  if (els.some((e) => e.kind === "numero")) parts.push("Número");
+  const imgs = els.filter((e) => e.kind === "imagen");
+  if (imgs.some((e) => e.imageMode === "comun")) parts.push("Imagen común");
+  if (imgs.some((e) => e.imageMode === "porPersona")) parts.push("Imagen por persona");
+  return parts.join(" + ") || "Personalizado";
+}
+
+// Migración: modelo antiguo (nameSettings + nameZone) -> piezas
+function migrateOld(data: {
+  nameSettings?: { showName?: boolean; second?: "ninguno" | "numero" | "imagen"; imageMode?: "comun" | "porPersona"; color?: string; font?: "sans" | "serif" | "mono" };
+  nameZone?: Zone;
+  nameSide?: "front" | "back";
+  commonImage?: string | null;
+}): PersoElement[] {
+  const ns = data.nameSettings ?? {};
+  const z = data.nameZone ?? { x: 0.5, y: 0.4, scale: 1, rot: 0 };
+  const sd = data.nameSide ?? "back";
+  const color = ns.color ?? "#ffffff";
+  const font = ns.font ?? "sans";
+  const out: PersoElement[] = [];
+  if (ns.showName !== false) out.push({ id: uid(), kind: "nombre", side: sd, zone: { ...z }, color, font });
+  if (ns.second === "numero") out.push({ id: uid(), kind: "numero", side: sd, zone: { ...z, y: Math.min(0.9, z.y + 0.14) }, color, font });
+  if (ns.second === "imagen") out.push({ id: uid(), kind: "imagen", side: sd, zone: { ...z, y: Math.min(0.9, z.y + 0.14) }, imageMode: ns.imageMode ?? "porPersona", commonImage: data.commonImage ?? null });
+  return out;
 }
 
 export default function PedidoWizardPage() {
@@ -110,10 +129,9 @@ export default function PedidoWizardPage() {
   const [color, setColor] = useState<string>("negro");
   const [side, setSide] = useState<"front" | "back">("front");
   const [placements, setPlacements] = useState<Placement[]>([]);
-  const [sel, setSel] = useState<string | null>(null); // id de diseño o "namezone"
+  const [sel, setSel] = useState<string | null>(null); // id de diseño o de pieza
   const [personalized, setPersonalized] = useState(false);
-  const [nameZone, setNameZone] = useState<Zone | null>(null);
-  const [nameSide, setNameSide] = useState<"front" | "back">("back");
+  const [elements, setElements] = useState<PersoElement[]>([]);
   const [hasSizes, setHasSizes] = useState<boolean | null>(null);
   const [sizes, setSizes] = useState<SizeRow[]>([{ talla: "M", cantidad: 1 }]);
   const [namesMode, setNamesMode] = useState<"table" | "paste">("table");
@@ -126,13 +144,13 @@ export default function PedidoWizardPage() {
   const [customFront, setCustomFront] = useState<{ path: string; url: string } | null>(null);
   const [customBack, setCustomBack] = useState<{ path: string; url: string } | null>(null);
   const [colorNote, setColorNote] = useState("");
-  const [nameSettings, setNameSettings] = useState<NameSettings>(DEFAULT_NAME_SETTINGS);
-  const [commonImage, setCommonImage] = useState<{ path: string; url: string } | null>(null);
   const [personImgUrls, setPersonImgUrls] = useState<Record<string, string>>({}); // path -> blob url
   const [person, setPerson] = useState(0);
+  const [previewSide, setPreviewSide] = useState<"front" | "back">("back");
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<string | null>(null);
+  const dragKind = useRef<"design" | "piece">("design");
 
   const STEPS = personalized
     ? ["Diseños", "Prenda", "Boceto", "Personas", "Enviar"]
@@ -166,8 +184,10 @@ export default function PedidoWizardPage() {
                   placements?: Placement[];
                   custom?: { front: string | null; back: string | null };
                   colorNote?: string;
-                  nameSettings?: Partial<NameSettings>;
                   personalized?: boolean;
+                  elements?: PersoElement[];
+                  // modelo antiguo (migración):
+                  nameSettings?: { showName?: boolean; second?: "ninguno" | "numero" | "imagen"; imageMode?: "comun" | "porPersona"; color?: string; font?: "sans" | "serif" | "mono" };
                   nameZone?: Zone;
                   nameSide?: "front" | "back";
                   commonImage?: string | null;
@@ -184,20 +204,25 @@ export default function PedidoWizardPage() {
     setProject(p);
     const urlMap: Record<string, string> = {};
     const sub = p.client_submissions?.[0];
+    let loadedNames: NameRow[] = [];
     if (sub) {
       setSubId(sub.id);
       if (sub.status === "enviado") setDone(true);
       setSizes(sub.sizes?.length ? sub.sizes : [{ talla: "M", cantidad: 1 }]);
       setHasSizes(sub.has_sizes ? true : sub.sizes?.length ? true : null);
-      setNames(sub.names ?? []);
+      loadedNames = sub.names ?? [];
+      setNames(loadedNames);
       setNotes(sub.notes ?? "");
       if (sub.garment_type && findGarment(sub.garment_type)) setGarmentId(sub.garment_type);
       if (sub.garment_color) setColor(sub.garment_color);
-      // imágenes por persona
-      for (const n of sub.names ?? []) {
-        if (n.imagen && !urlMap[n.imagen]) {
-          const u = await downloadBlobUrl(supabase, n.imagen);
-          if (u) urlMap[n.imagen] = u;
+      // imágenes por persona (modelo nuevo + compat con "imagen")
+      for (const n of loadedNames) {
+        const paths = [...(n.imagen ? [n.imagen] : []), ...Object.values(n.images ?? {})];
+        for (const pth of paths) {
+          if (pth && !urlMap[pth]) {
+            const u = await downloadBlobUrl(supabase, pth);
+            if (u) urlMap[pth] = u;
+          }
         }
       }
     }
@@ -208,10 +233,6 @@ export default function PedidoWizardPage() {
       if (mk.data?.color) setColor(mk.data.color);
       if (mk.data?.placements) setPlacements(mk.data.placements);
       if (mk.data?.colorNote) setColorNote(mk.data.colorNote);
-      if (mk.data?.nameSettings) setNameSettings({ ...DEFAULT_NAME_SETTINGS, ...mk.data.nameSettings });
-      if (mk.data?.personalized) setPersonalized(true);
-      setNameZone(mk.data?.nameZone ?? (mk.data?.personalized ? DEFAULT_ZONE : null));
-      if (mk.data?.nameSide) setNameSide(mk.data.nameSide);
       if (mk.data?.custom?.front) {
         const u = await downloadBlobUrl(supabase, mk.data.custom.front);
         if (u) setCustomFront({ path: mk.data.custom.front, url: u });
@@ -220,11 +241,22 @@ export default function PedidoWizardPage() {
         const u = await downloadBlobUrl(supabase, mk.data.custom.back);
         if (u) setCustomBack({ path: mk.data.custom.back, url: u });
       }
-      if (mk.data?.commonImage) {
-        const u = await downloadBlobUrl(supabase, mk.data.commonImage);
-        if (u) {
-          urlMap[mk.data.commonImage] = u;
-          setCommonImage({ path: mk.data.commonImage, url: u });
+      // piezas (nuevo) o migración del modelo antiguo
+      let els: PersoElement[] = [];
+      if (mk.data?.elements?.length) els = mk.data.elements;
+      else if (mk.data?.personalized) els = migrateOld(mk.data);
+      if (els.length) setElements(els);
+      if (mk.data?.personalized) {
+        setPersonalized(true);
+        const firstSide = els[0]?.side ?? "back";
+        setSide(firstSide);
+        setPreviewSide(firstSide);
+      }
+      // precargar imágenes comunes de cada pieza
+      for (const e of els) {
+        if (e.commonImage && !urlMap[e.commonImage]) {
+          const u = await downloadBlobUrl(supabase, e.commonImage);
+          if (u) urlMap[e.commonImage] = u;
         }
       }
     }
@@ -250,7 +282,7 @@ export default function PedidoWizardPage() {
       const r = canvasRef.current.getBoundingClientRect();
       const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
       const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-      if (id === "namezone") setNameZone((z) => (z ? { ...z, x, y } : z));
+      if (dragKind.current === "piece") setElements((es) => es.map((el) => (el.id === id ? { ...el, zone: { ...el.zone, x, y } } : el)));
       else setPlacements((ps) => ps.map((p) => (p.id === id ? { ...p, x, y } : p)));
     }
     function up() {
@@ -270,24 +302,28 @@ export default function PedidoWizardPage() {
   const frontBase = isOtra ? customFront?.url ?? null : col?.front ?? null;
   const backBase = isOtra ? customBack?.url ?? null : col?.back ?? null;
   const sideImg = side === "front" ? frontBase : backBase;
-  const zoneBase = nameSide === "front" ? frontBase : backBase;
   const designOf = (path: string) => designs.find((d) => d.path === path);
   const selPl = placements.find((p) => p.id === sel) ?? null;
-  const selIsZone = sel === "namezone";
+  const selPiece = elements.find((e) => e.id === sel) ?? null;
 
-  // Si la cara elegida para el nombre no tiene foto (p. ej. peto, sudadera sin espalda),
-  // pásalo a la cara que sí la tiene (detrás si existe, si no delante).
+  // Si la cara de una pieza no tiene foto (p. ej. peto sin espalda), pásala a la que sí la tiene.
   useEffect(() => {
-    if (!personalized) return;
-    if (nameSide === "back" && !backBase && frontBase) setNameSide("front");
-    else if (nameSide === "front" && !frontBase && backBase) setNameSide("back");
-  }, [personalized, nameSide, frontBase, backBase]);
+    if (!frontBase && !backBase) return;
+    setElements((es) =>
+      es.map((e) => {
+        if (e.side === "back" && !backBase && frontBase) return { ...e, side: "front" };
+        if (e.side === "front" && !frontBase && backBase) return { ...e, side: "back" };
+        return e;
+      }),
+    );
+  }, [frontBase, backBase]);
 
-  // url de la imagen (segundo elemento) para una persona dada
-  const personImageUrl = (row?: NameRow): string | undefined => {
-    if (nameSettings.second !== "imagen") return undefined;
-    if (nameSettings.imageMode === "comun") return commonImage?.url;
-    return row?.imagen ? personImgUrls[row.imagen] : undefined;
+  // url de la imagen de una pieza para una persona dada
+  const pieceImageUrl = (piece: PersoElement, row?: NameRow): string | undefined => {
+    if (piece.kind !== "imagen") return undefined;
+    if (piece.imageMode === "comun") return piece.commonImage ? personImgUrls[piece.commonImage] : undefined;
+    const pth = row?.images?.[piece.id] ?? row?.imagen; // compat
+    return pth ? personImgUrls[pth] : undefined;
   };
 
   /* ---------- subir diseños ---------- */
@@ -330,28 +366,28 @@ export default function PedidoWizardPage() {
       setUploading(false);
     }
   }
-  async function addCommonImage(file: File | undefined) {
+  async function addCommonImage(pieceId: string, file: File | undefined) {
     if (!file || !project) return;
     setUploading(true);
     try {
       const { path } = await uploadPortalFile(supabase, file, project.id, "personas", "comun-" + file.name);
       const url = URL.createObjectURL(file);
       setPersonImgUrls((m) => ({ ...m, [path]: url }));
-      setCommonImage({ path, url });
+      setElements((es) => es.map((e) => (e.id === pieceId ? { ...e, commonImage: path } : e)));
     } catch (e) {
       toast(e instanceof Error ? e.message : "Error", "error");
     } finally {
       setUploading(false);
     }
   }
-  async function addPersonImage(index: number, file: File | undefined) {
+  async function addPersonImage(index: number, pieceId: string, file: File | undefined) {
     if (!file || !project) return;
     setUploading(true);
     try {
       const { path } = await uploadPortalFile(supabase, file, project.id, "personas");
       const url = URL.createObjectURL(file);
       setPersonImgUrls((m) => ({ ...m, [path]: url }));
-      setNames((x) => x.map((r, j) => (j === index ? { ...r, imagen: path } : r)));
+      setNames((x) => x.map((r, j) => (j === index ? { ...r, images: { ...(r.images ?? {}), [pieceId]: path } } : r)));
     } catch (e) {
       toast(e instanceof Error ? e.message : "Error", "error");
     } finally {
@@ -360,8 +396,9 @@ export default function PedidoWizardPage() {
   }
 
   function addPlacement(designPath: string) {
-    const id = crypto.randomUUID();
+    const id = uid();
     setPlacements((ps) => [...ps, { id, designPath, side, x: 0.5, y: 0.42, scale: 1, rot: 0 }]);
+    dragKind.current = "design";
     setSel(id);
   }
   function updateSel(patch: Partial<Placement>) {
@@ -373,18 +410,31 @@ export default function PedidoWizardPage() {
     setPlacements((ps) => ps.filter((p) => p.id !== sel));
     setSel(null);
   }
-  function updateZone(patch: Partial<Zone>) {
-    setNameZone((z) => (z ? { ...z, ...patch } : z));
+
+  /* ---------- piezas personalizadas ---------- */
+  function addElement(kind: ElemKind) {
+    const el = newElement(kind, side);
+    setElements((es) => [...es, el]);
+    dragKind.current = "piece";
+    setSel(el.id);
+  }
+  function updateElement(id: string, patch: Partial<PersoElement>) {
+    setElements((es) => es.map((e) => (e.id === id ? { ...e, ...patch } : e)));
+  }
+  function removeElement(id: string) {
+    setElements((es) => es.filter((e) => e.id !== id));
+    setSel(null);
   }
   function setPersonalization(on: boolean) {
     setPersonalized(on);
     if (on) {
-      if (!nameZone) setNameZone(DEFAULT_ZONE);
-      // por defecto, la cara con foto por detrás; si no hay, delante
       const hasBack = isOtra ? !!customBack : !!findColor(garmentId, color)?.back;
-      const ns = hasBack ? "back" : "front";
-      setNameSide(ns);
-      setSide(ns);
+      const sd: "front" | "back" = hasBack ? "back" : "front";
+      setSide(sd);
+      setPreviewSide(sd);
+      if (elements.length === 0) {
+        setElements([newElement("nombre", sd), { ...newElement("numero", sd), zone: { x: 0.5, y: 0.54, scale: 1, rot: 0 } }]);
+      }
     }
     setSel(null);
   }
@@ -420,11 +470,8 @@ export default function PedidoWizardPage() {
         placements,
         custom: { front: customFront?.path ?? null, back: customBack?.path ?? null },
         colorNote,
-        nameSettings,
         personalized,
-        nameZone,
-        nameSide,
-        commonImage: commonImage?.path ?? null,
+        elements,
       };
       if (mockupId) {
         await supabase.from("mockups").update({ data: mkData }).eq("id", mockupId);
@@ -444,7 +491,7 @@ export default function PedidoWizardPage() {
       }
       return sid;
     },
-    [project, supabase, garmentId, color, sizes, names, hasSizes, notes, subId, placements, mockupId, customFront, customBack, colorNote, nameSettings, personalized, nameZone, nameSide, commonImage],
+    [project, supabase, garmentId, color, sizes, names, hasSizes, notes, subId, placements, mockupId, customFront, customBack, colorNote, personalized, elements],
   );
 
   /* ---------- exportar boceto a PNG ---------- */
@@ -452,8 +499,8 @@ export default function PedidoWizardPage() {
     const c = findColor(garmentId, color);
     const src = isOtra ? (s === "front" ? customFront?.url : customBack?.url) : s === "front" ? c?.front : c?.back;
     const pls = placements.filter((p) => p.side === s);
-    const drawZone = s === nameSide && personalized && !!nameZone;
-    if (!src || (pls.length === 0 && !drawZone)) return null;
+    const els = personalized ? elements.filter((e) => e.side === s) : [];
+    if (!src || (pls.length === 0 && els.length === 0)) return null;
     const S = 1000;
     const canvas = document.createElement("canvas");
     canvas.width = S;
@@ -487,69 +534,38 @@ export default function PedidoWizardPage() {
         ctx.drawImage(di, -w / 2, -h / 2, w, h);
         ctx.restore();
       }
-      if (drawZone && nameZone) {
-        const sample = names[0];
-        const fam = nameSettings.font === "serif" ? "Georgia, serif" : nameSettings.font === "mono" ? "monospace" : "Arial, sans-serif";
-        const scale = nameZone.scale;
-        const nameFont = (NAME_CQW / 100) * S * scale;
-        const numFont = (NUM_CQW / 100) * S * scale;
-        const imgW = (IMG_CQW / 100) * S * scale;
-
-        // segundo elemento
-        let secondKind: "num" | "img" | "none" = "none";
-        let numText = "";
-        let imgEl: HTMLImageElement | null = null;
-        if (nameSettings.second === "numero") {
-          numText = sample?.numero && String(sample.numero).trim() ? String(sample.numero) : "00";
-          secondKind = "num";
-        } else if (nameSettings.second === "imagen") {
-          const u = nameSettings.imageMode === "comun" ? commonImage?.url : sample?.imagen ? personImgUrls[sample.imagen] : undefined;
+      const sample = names[0];
+      for (const e of els) {
+        const scale = e.zone.scale;
+        ctx.save();
+        ctx.translate(e.zone.x * S, e.zone.y * S);
+        ctx.rotate((e.zone.rot * Math.PI) / 180);
+        if (e.kind === "nombre" || e.kind === "numero") {
+          const fam = e.font === "serif" ? "Georgia, serif" : e.font === "mono" ? "monospace" : "Arial, sans-serif";
+          ctx.fillStyle = e.color ?? "#ffffff";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          if (e.kind === "nombre") {
+            const f = (NAME_CQW / 100) * S * scale;
+            ctx.font = `700 ${f}px ${fam}`;
+            ctx.fillText(String(sample?.nombre || "NOMBRE").toUpperCase(), 0, 0);
+          } else {
+            const f = (NUM_CQW / 100) * S * scale;
+            ctx.font = `900 ${f}px ${fam}`;
+            ctx.fillText(sample?.numero && String(sample.numero).trim() ? String(sample.numero) : "00", 0, 0);
+          }
+        } else if (e.kind === "imagen") {
+          const u = pieceImageUrl(e, sample);
           if (u) {
             try {
-              imgEl = await loadImg(u);
-              secondKind = "img";
+              const im = await loadImg(u);
+              const w = (IMG_CQW / 100) * S * scale;
+              const h = w * (im.height / im.width);
+              ctx.drawImage(im, -w / 2, -h / 2, w, h);
             } catch {
               /* ignora imagen que no carga */
             }
           }
-        }
-
-        const nameH = nameSettings.showName ? nameFont : 0;
-        const secondH = secondKind === "num" ? numFont : secondKind === "img" && imgEl ? imgW * (imgEl.height / imgEl.width) : 0;
-        const gap = nameH && secondH ? nameFont * 0.18 : 0;
-        const totalH = nameH + secondH + gap;
-
-        ctx.save();
-        ctx.translate(nameZone.x * S, nameZone.y * S);
-        ctx.rotate((nameZone.rot * Math.PI) / 180);
-        ctx.fillStyle = nameSettings.color;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        let y = -totalH / 2;
-        const drawName = () => {
-          const cy = y + nameH / 2;
-          ctx.font = `700 ${nameFont}px ${fam}`;
-          ctx.fillText(String(sample?.nombre || "NOMBRE").toUpperCase(), 0, cy);
-          y += nameH + gap;
-        };
-        const drawSecond = () => {
-          const cy = y + secondH / 2;
-          if (secondKind === "num") {
-            ctx.font = `900 ${numFont}px ${fam}`;
-            ctx.fillText(numText, 0, cy);
-          } else if (secondKind === "img" && imgEl) {
-            const w = imgW;
-            const h = w * (imgEl.height / imgEl.width);
-            ctx.drawImage(imgEl, -w / 2, cy - h / 2, w, h);
-          }
-          y += secondH + gap;
-        };
-        if (nameSettings.numPos === "arriba") {
-          if (secondH) drawSecond();
-          if (nameH) drawName();
-        } else {
-          if (nameH) drawName();
-          if (secondH) drawSecond();
         }
         ctx.restore();
       }
@@ -585,11 +601,8 @@ export default function PedidoWizardPage() {
               placements,
               custom: { front: customFront?.path ?? null, back: customBack?.path ?? null },
               colorNote,
-              nameSettings,
               personalized,
-              nameZone,
-              nameSide,
-              commonImage: commonImage?.path ?? null,
+              elements,
               frontPath,
               backPath,
               history,
@@ -675,6 +688,13 @@ export default function PedidoWizardPage() {
     acc[t] = (acc[t] || 0) + 1;
     return acc;
   }, {});
+
+  // piezas por tipo (para la tabla de personas)
+  const hasNamePiece = elements.some((e) => e.kind === "nombre");
+  const hasNumeroPiece = elements.some((e) => e.kind === "numero");
+  const personImgPieces = elements.filter((e) => e.kind === "imagen" && e.imageMode === "porPersona");
+  const comunImgPieces = elements.filter((e) => e.kind === "imagen" && e.imageMode === "comun");
+
   const dupNames = (() => {
     const seen = new Set<string>();
     const dup = new Set<string>();
@@ -687,15 +707,20 @@ export default function PedidoWizardPage() {
     return [...dup];
   })();
   const namesWithoutTalla = names.filter((n) => !n.talla).length;
-  const imgPerPerson = nameSettings.second === "imagen" && nameSettings.imageMode === "porPersona";
-  const namesWithoutImg = imgPerPerson ? names.filter((n) => !n.imagen).length : 0;
+  const missingPersonImg = personImgPieces.reduce((acc, p) => acc + names.filter((n) => !n.images?.[p.id]).length, 0);
   const nameWarnings: string[] = [];
-  if (nameSettings.showName && dupNames.length) nameWarnings.push(`Nombres repetidos: ${dupNames.join(", ")}`);
+  if (hasNamePiece && dupNames.length) nameWarnings.push(`Nombres repetidos: ${dupNames.join(", ")}`);
   if (namesWithoutTalla) nameWarnings.push(`${namesWithoutTalla} ${namesWithoutTalla === 1 ? "persona" : "personas"} sin talla`);
-  if (namesWithoutImg) nameWarnings.push(`${namesWithoutImg} ${namesWithoutImg === 1 ? "persona" : "personas"} sin imagen`);
+  if (missingPersonImg) nameWarnings.push(`${missingPersonImg} ${missingPersonImg === 1 ? "imagen" : "imágenes"} por persona sin subir`);
 
   const previewPerson = names[Math.min(person, Math.max(0, names.length - 1))];
-  const needsCommonImage = nameSettings.second === "imagen" && nameSettings.imageMode === "comun" && !commonImage;
+  const needsCommonImage = comunImgPieces.some((e) => !e.commonImage);
+
+  // caras con piezas (para el selector de cara en vistas previas)
+  const sidesWithPieces = (["front", "back"] as const).filter((sd) => elements.some((e) => e.side === sd) && (sd === "front" ? frontBase : backBase));
+  const shownPreviewSide = sidesWithPieces.includes(previewSide) ? previewSide : sidesWithPieces[0] ?? "front";
+  const previewBase = shownPreviewSide === "front" ? frontBase : backBase;
+  const otherSidePieces = elements.filter((e) => e.side !== side).length;
 
   return (
     <div className="mx-auto min-h-screen max-w-lg px-4 pb-28 pt-5">
@@ -830,13 +855,13 @@ export default function PedidoWizardPage() {
                 <Users size={18} className={personalized ? "text-accent" : "text-muted"} />
                 <span>
                   <b className="block text-sm">Personalizada por persona</b>
-                  <span className="text-xs text-muted">Nombre, dorsal o imagen detrás</span>
+                  <span className="text-xs text-muted">Nombre, número o imágenes que cambian por persona</span>
                 </span>
               </button>
             </div>
             {personalized && (
               <p className="mt-2.5 text-xs text-accent">
-                En el boceto colocas la <b>zona personalizada</b> en la espalda, y en el paso de Personas eliges qué lleva cada una (nombre, número o imagen).
+                En el <b>Boceto</b> añades piezas (nombre, número, imagen), las colocas y editas por separado; en <b>Personas</b> rellenas los datos de cada una.
               </p>
             )}
           </div>
@@ -845,8 +870,8 @@ export default function PedidoWizardPage() {
 
       {/* ---------- 2: Editor de boceto ---------- */}
       {step === 2 && (
-        <Section title="Coloca tus diseños" hint={personalized ? "Mueve los diseños y la zona personalizada (en la espalda)." : "Arrastra para mover. Toca un elemento para escalar o girar."}>
-          {/* Interruptor de personalización, visible donde se ve la prenda */}
+        <Section title="Coloca tus diseños" hint={personalized ? "Mueve los diseños y toca cada pieza para moverla o editarla." : "Arrastra para mover. Toca un elemento para escalar o girar."}>
+          {/* Interruptor de personalización */}
           <button
             onClick={() => setPersonalization(!personalized)}
             className={`mb-3 flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left transition ${personalized ? "border-accent bg-accent/10" : "border-line/10 bg-white/[0.03] hover:bg-white/[0.05]"}`}
@@ -856,7 +881,7 @@ export default function PedidoWizardPage() {
               <span>
                 <b className="block text-sm">Personalización por persona</b>
                 <span className="text-xs text-muted">
-                  {personalized ? "Activado · nombre, dorsal o imagen detrás" : "Desactivado · todas las prendas iguales"}
+                  {personalized ? "Activado · añade nombre, número o imágenes" : "Desactivado · todas las prendas iguales"}
                 </span>
               </span>
             </span>
@@ -895,7 +920,7 @@ export default function PedidoWizardPage() {
               return (
                 <div
                   key={p.id}
-                  onPointerDown={(e) => { e.stopPropagation(); setSel(p.id); dragRef.current = p.id; }}
+                  onPointerDown={(e) => { e.stopPropagation(); dragKind.current = "design"; setSel(p.id); dragRef.current = p.id; }}
                   className={`absolute cursor-grab ${sel === p.id ? "outline outline-2 outline-accent" : ""}`}
                   style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, width: `${BASE * 100 * p.scale}%`, transform: `translate(-50%,-50%) rotate(${p.rot}deg)` }}
                 >
@@ -904,35 +929,33 @@ export default function PedidoWizardPage() {
                 </div>
               );
             })}
-            {personalized && side === nameSide && nameZone && (
+            {personalized && elements.filter((e) => e.side === side).map((e) => (
               <div
-                onPointerDown={(e) => { e.stopPropagation(); setSel("namezone"); dragRef.current = "namezone"; }}
-                className={`absolute cursor-grab rounded ${selIsZone ? "outline outline-2 outline-accent" : "outline-dashed outline-1 outline-accent/50"}`}
-                style={{ left: `${nameZone.x * 100}%`, top: `${nameZone.y * 100}%`, transform: `translate(-50%,-50%) rotate(${nameZone.rot}deg)`, padding: "2cqw" }}
+                key={e.id}
+                onPointerDown={(ev) => { ev.stopPropagation(); dragKind.current = "piece"; setSel(e.id); dragRef.current = e.id; }}
+                className={`absolute cursor-grab rounded ${sel === e.id ? "outline outline-2 outline-accent" : "outline-dashed outline-1 outline-accent/40"}`}
+                style={{ left: `${e.zone.x * 100}%`, top: `${e.zone.y * 100}%`, transform: `translate(-50%,-50%) rotate(${e.zone.rot}deg)`, padding: "1.5cqw" }}
               >
-                <NameBlock placeholder name="NOMBRE" number="00" imageUrl={nameSettings.imageMode === "comun" ? commonImage?.url : undefined} settings={nameSettings} scale={nameZone.scale} />
+                <PieceView piece={e} placeholder imageUrl={e.kind === "imagen" ? pieceImageUrl(e) : undefined} />
               </div>
-            )}
+            ))}
           </div>
 
-          {personalized && (
-            <div className="mt-2 flex items-center gap-2 text-xs text-muted">
-              <span>La parte personalizada va en:</span>
-              {(["front", "back"] as const)
-                .filter((sd) => (sd === "front" ? frontBase : backBase))
-                .map((sd) => (
-                  <button
-                    key={sd}
-                    onClick={() => { setNameSide(sd); setSide(sd); setSel(null); }}
-                    className={`rounded-lg px-2.5 py-1 font-medium transition ${nameSide === sd ? "bg-accent/15 text-accent" : "bg-white/5 text-muted hover:text-ink"}`}
-                  >
-                    {sd === "front" ? "Delante" : "Detrás"}
-                  </button>
-                ))}
-            </div>
+          {personalized && otherSidePieces > 0 && (
+            <p className="mt-2 text-center text-xs text-faint">La otra cara tiene {otherSidePieces} {otherSidePieces === 1 ? "pieza" : "piezas"}.</p>
           )}
-          {personalized && side !== nameSide && (
-            <p className="mt-1 text-xs text-accent">La zona personalizada está en la parte de <b>{nameSide === "front" ? "delante" : "detrás"}</b>.</p>
+
+          {/* añadir piezas personalizadas */}
+          {personalized && (
+            <div className="mt-3 rounded-xl border border-accent/20 bg-accent/[0.04] p-3">
+              <p className="mb-1.5 text-xs font-medium text-accent">Piezas personalizadas (cambian por persona):</p>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => addElement("nombre")} className="btn-soft text-xs"><Type size={14} /> Nombre</button>
+                <button onClick={() => addElement("numero")} className="btn-soft text-xs"><Hash size={14} /> Número</button>
+                <button onClick={() => addElement("imagen")} className="btn-soft text-xs"><ImagePlus size={14} /> Imagen</button>
+              </div>
+              <p className="mt-1.5 text-xs text-faint">Toca una pieza en la prenda para moverla, cambiar de cara, tamaño o contenido.</p>
+            </div>
           )}
 
           {/* añadir diseño */}
@@ -956,9 +979,79 @@ export default function PedidoWizardPage() {
           {selPl && (
             <Controls title="Diseño seleccionado" onDelete={removeSel} scale={selPl.scale} rot={selPl.rot} onScale={(v) => updateSel({ scale: v })} onRot={(v) => updateSel({ rot: v })} />
           )}
-          {/* controles de la zona personalizada */}
-          {selIsZone && nameZone && (
-            <Controls title="Zona por persona (misma posición en todas; cambia el contenido)" accent onDelete={() => setPersonalization(false)} scale={nameZone.scale} rot={nameZone.rot} onScale={(v) => updateZone({ scale: v })} onRot={(v) => updateZone({ rot: v })} />
+
+          {/* controles de la pieza seleccionada */}
+          {selPiece && (
+            <div className="mt-4 space-y-3 rounded-xl border border-accent/30 bg-accent/[0.05] p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-accent">Pieza: {PIECE_LABEL[selPiece.kind]}</span>
+                <button onClick={() => removeElement(selPiece.id)} className="text-bad"><Trash2 size={15} /></button>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-muted">
+                <span>Cara:</span>
+                {(["front", "back"] as const)
+                  .filter((sd) => (sd === "front" ? frontBase : backBase))
+                  .map((sd) => (
+                    <button
+                      key={sd}
+                      onClick={() => { updateElement(selPiece.id, { side: sd }); setSide(sd); }}
+                      className={`rounded-lg px-2.5 py-1 font-medium transition ${selPiece.side === sd ? "bg-accent/15 text-accent" : "bg-white/5 text-muted hover:text-ink"}`}
+                    >
+                      {sd === "front" ? "Delante" : "Detrás"}
+                    </button>
+                  ))}
+              </div>
+              <label className="flex items-center gap-2 text-xs text-muted">
+                <Maximize2 size={14} />
+                <input type="range" min={0.3} max={2.4} step={0.01} value={selPiece.zone.scale} onChange={(e) => updateElement(selPiece.id, { zone: { ...selPiece.zone, scale: Number(e.target.value) } })} className="flex-1 accent-[color:var(--accent)]" />
+              </label>
+              <label className="flex items-center gap-2 text-xs text-muted">
+                <RotateCcw size={14} />
+                <input type="range" min={-180} max={180} step={1} value={selPiece.zone.rot} onChange={(e) => updateElement(selPiece.id, { zone: { ...selPiece.zone, rot: Number(e.target.value) } })} className="flex-1 accent-[color:var(--accent)]" />
+              </label>
+              {selPiece.kind !== "imagen" ? (
+                <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
+                  <label className="flex items-center gap-1.5">
+                    Letra
+                    <select className="input py-1" value={selPiece.font ?? "sans"} onChange={(e) => updateElement(selPiece.id, { font: e.target.value as PersoElement["font"] })}>
+                      <option value="sans">Moderna</option>
+                      <option value="serif">Clásica</option>
+                      <option value="mono">Técnica</option>
+                    </select>
+                  </label>
+                  <label className="flex items-center gap-1.5">
+                    Color
+                    <input type="color" value={selPiece.color ?? "#ffffff"} onChange={(e) => updateElement(selPiece.id, { color: e.target.value })} className="h-7 w-9 cursor-pointer rounded border-0 bg-transparent p-0" />
+                  </label>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <label className="flex items-center gap-1.5 text-xs text-muted">
+                    Imagen
+                    <select className="input py-1" value={selPiece.imageMode ?? "porPersona"} onChange={(e) => updateElement(selPiece.id, { imageMode: e.target.value as "comun" | "porPersona" })}>
+                      <option value="comun">La misma para todas</option>
+                      <option value="porPersona">Una por persona</option>
+                    </select>
+                  </label>
+                  {selPiece.imageMode === "comun" ? (
+                    <div className="flex items-center gap-3">
+                      <label className="flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed border-line/15 bg-white text-faint hover:border-accent/50">
+                        {selPiece.commonImage && personImgUrls[selPiece.commonImage] ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={personImgUrls[selPiece.commonImage]} alt="" className="h-full w-full object-contain" />
+                        ) : (
+                          <Upload size={16} />
+                        )}
+                        <input type="file" accept="image/*" className="hidden" onChange={(e) => { addCommonImage(selPiece.id, e.target.files?.[0]); e.target.value = ""; }} />
+                      </label>
+                      <span className="text-xs text-muted">Imagen común: la misma en todas las prendas.</span>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-faint">Cada persona sube su imagen en el paso Personas.</p>
+                  )}
+                </div>
+              )}
+            </div>
           )}
         </Section>
       )}
@@ -996,76 +1089,12 @@ export default function PedidoWizardPage() {
       {/* ---------- 3b: Personas (si es personalizada) ---------- */}
       {step === 3 && personalized && (
         <Section title="Personas" hint="Rellena todo tú aquí. Cada fila es una prenda; las tallas salen de esta lista.">
-          {/* Configuración: qué lleva cada prenda por detrás */}
-          <div className="space-y-3 rounded-xl border border-line/10 bg-white/[0.03] p-3">
-            <p className="text-xs font-medium text-muted">¿Qué lleva cada prenda por detrás?</p>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                className="h-4 w-4 accent-[color:var(--accent)]"
-                checked={nameSettings.showName}
-                onChange={(e) => setNameSettings((s) => ({ ...s, showName: e.target.checked }))}
-              />
-              Nombre (texto por persona)
-            </label>
-            <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-              <label className="flex items-center gap-1.5">
-                Segundo elemento
-                <select className="input py-1" value={nameSettings.second} onChange={(e) => setNameSettings((s) => ({ ...s, second: e.target.value as SecondType }))}>
-                  <option value="ninguno">Ninguno</option>
-                  <option value="numero">Número</option>
-                  <option value="imagen">Imagen</option>
-                </select>
-              </label>
-              {nameSettings.second === "imagen" && (
-                <label className="flex items-center gap-1.5">
-                  Imagen
-                  <select className="input py-1" value={nameSettings.imageMode} onChange={(e) => setNameSettings((s) => ({ ...s, imageMode: e.target.value as "comun" | "porPersona" }))}>
-                    <option value="comun">La misma para todas</option>
-                    <option value="porPersona">Una por persona</option>
-                  </select>
-                </label>
-              )}
-            </div>
-            {nameSettings.second === "imagen" && nameSettings.imageMode === "comun" && (
-              <div className="flex items-center gap-3">
-                <label className="flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed border-line/15 bg-white text-faint hover:border-accent/50">
-                  {commonImage ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={commonImage.url} alt="" className="h-full w-full object-contain" />
-                  ) : (
-                    <Upload size={16} />
-                  )}
-                  <input type="file" accept="image/*" className="hidden" onChange={(e) => { addCommonImage(e.target.files?.[0]); e.target.value = ""; }} />
-                </label>
-                <span className="text-xs text-muted">Imagen común: la misma en todas las prendas.</span>
-              </div>
-            )}
-            {(nameSettings.showName && nameSettings.second !== "ninguno") && (
-              <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-                <label className="flex items-center gap-1.5">
-                  2.º elemento
-                  <select className="input py-1" value={nameSettings.numPos} onChange={(e) => setNameSettings((s) => ({ ...s, numPos: e.target.value as NameSettings["numPos"] }))}>
-                    <option value="abajo">debajo del nombre</option>
-                    <option value="arriba">encima del nombre</option>
-                  </select>
-                </label>
-              </div>
-            )}
-            <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-              <label className="flex items-center gap-1.5">
-                Letra
-                <select className="input py-1" value={nameSettings.font} onChange={(e) => setNameSettings((s) => ({ ...s, font: e.target.value as NameSettings["font"] }))}>
-                  <option value="sans">Moderna</option>
-                  <option value="serif">Clásica</option>
-                  <option value="mono">Técnica</option>
-                </select>
-              </label>
-              <label className="flex items-center gap-1.5">
-                Color
-                <input type="color" value={nameSettings.color} onChange={(e) => setNameSettings((s) => ({ ...s, color: e.target.value }))} className="h-7 w-9 cursor-pointer rounded border-0 bg-transparent p-0" />
-              </label>
-            </div>
+          {/* Resumen de piezas */}
+          <div className="rounded-xl border border-line/10 bg-white/[0.03] p-3 text-xs">
+            <p className="text-muted">Cada prenda lleva: <b className="text-ink">{describeElements(elements)}</b>.</p>
+            <p className="mt-1 text-faint">Para añadir, quitar o mover piezas, vuelve al paso <b>Boceto</b>.</p>
+            {needsCommonImage && <p className="mt-1 flex items-center gap-1 text-warn"><AlertTriangle size={12} /> Falta subir la imagen común (en el Boceto).</p>}
+            {elements.length === 0 && <p className="mt-1 flex items-center gap-1 text-warn"><AlertTriangle size={12} /> No has añadido ninguna pieza en el Boceto.</p>}
           </div>
 
           {/* Entrada de personas */}
@@ -1092,23 +1121,26 @@ export default function PedidoWizardPage() {
           <div className="mt-3 space-y-2">
             {names.map((n, i) => (
               <div key={i} className="flex items-center gap-2">
-                {nameSettings.showName && (
+                {hasNamePiece && (
                   <input className="input min-w-0 flex-1" placeholder="Nombre" value={n.nombre} onChange={(e) => setNames((x) => x.map((r, j) => (j === i ? { ...r, nombre: e.target.value } : r)))} />
                 )}
-                {nameSettings.second === "numero" && (
+                {hasNumeroPiece && (
                   <input className="input w-14 text-center" placeholder="Nº" value={n.numero ?? ""} onChange={(e) => setNames((x) => x.map((r, j) => (j === i ? { ...r, numero: e.target.value } : r)))} />
                 )}
-                {imgPerPerson && (
-                  <label className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-line/10 bg-white text-faint hover:border-accent/50">
-                    {n.imagen && personImgUrls[n.imagen] ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={personImgUrls[n.imagen]} alt="" className="h-full w-full object-contain" />
-                    ) : (
-                      <ImagePlus size={15} />
-                    )}
-                    <input type="file" accept="image/*" className="hidden" onChange={(e) => { addPersonImage(i, e.target.files?.[0]); e.target.value = ""; }} />
-                  </label>
-                )}
+                {personImgPieces.map((piece) => {
+                  const pth = n.images?.[piece.id];
+                  return (
+                    <label key={piece.id} title="Imagen por persona" className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-line/10 bg-white text-faint hover:border-accent/50">
+                      {pth && personImgUrls[pth] ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={personImgUrls[pth]} alt="" className="h-full w-full object-contain" />
+                      ) : (
+                        <ImagePlus size={15} />
+                      )}
+                      <input type="file" accept="image/*" className="hidden" onChange={(e) => { addPersonImage(i, piece.id, e.target.files?.[0]); e.target.value = ""; }} />
+                    </label>
+                  );
+                })}
                 <select className="input w-[72px]" value={n.talla ?? ""} onChange={(e) => setNames((x) => x.map((r, j) => (j === i ? { ...r, talla: e.target.value } : r)))}>
                   <option value="">—</option>
                   {SIZES.map((t) => <option key={t}>{t}</option>)}
@@ -1135,10 +1167,21 @@ export default function PedidoWizardPage() {
                 ))}
               </div>
 
-              {zoneBase && nameZone && (
+              {previewBase && sidesWithPieces.length > 0 && (
                 <div className="mt-4">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs font-medium text-muted">Vista previa ({nameSide === "front" ? "delante" : "detrás"})</p>
+                    <div className="flex items-center gap-2">
+                      <p className="text-xs font-medium text-muted">Vista previa</p>
+                      {sidesWithPieces.length > 1 && (
+                        <div className="flex gap-1 rounded-lg bg-white/[0.05] p-0.5">
+                          {sidesWithPieces.map((sd) => (
+                            <button key={sd} onClick={() => setPreviewSide(sd)} className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${shownPreviewSide === sd ? "bg-card text-ink" : "text-muted"}`}>
+                              {sd === "front" ? "Delante" : "Detrás"}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                     <div className="flex items-center gap-2 text-xs text-muted">
                       <button onClick={() => setPerson((p) => (p - 1 + names.length) % names.length)} className="rounded-lg bg-white/5 p-1"><ChevronLeft size={15} /></button>
                       <span className="flex items-center gap-1"><User size={12} /> {Math.min(person, names.length - 1) + 1}/{names.length}</span>
@@ -1147,8 +1190,8 @@ export default function PedidoWizardPage() {
                   </div>
                   <div className="cq relative mx-auto mt-2 aspect-square w-full max-w-[280px] overflow-hidden rounded-2xl border border-line/10 bg-white">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={zoneBase} alt="" className="h-full w-full object-contain" />
-                    {placements.filter((p) => p.side === nameSide).map((p) => {
+                    <img src={previewBase} alt="" className="h-full w-full object-contain" />
+                    {placements.filter((p) => p.side === shownPreviewSide).map((p) => {
                       const d = designOf(p.designPath);
                       if (!d) return null;
                       return (
@@ -1158,11 +1201,11 @@ export default function PedidoWizardPage() {
                         </div>
                       );
                     })}
-                    {previewPerson && (
-                      <div className="absolute" style={{ left: `${nameZone.x * 100}%`, top: `${nameZone.y * 100}%`, transform: `translate(-50%,-50%) rotate(${nameZone.rot}deg)` }}>
-                        <NameBlock name={previewPerson.nombre} number={previewPerson.numero} imageUrl={personImageUrl(previewPerson)} settings={nameSettings} scale={nameZone.scale} />
+                    {previewPerson && elements.filter((e) => e.side === shownPreviewSide).map((e) => (
+                      <div key={e.id} className="absolute" style={{ left: `${e.zone.x * 100}%`, top: `${e.zone.y * 100}%`, transform: `translate(-50%,-50%) rotate(${e.zone.rot}deg)` }}>
+                        <PieceView piece={e} name={previewPerson.nombre} number={previewPerson.numero} imageUrl={pieceImageUrl(e, previewPerson)} />
                       </div>
-                    )}
+                    ))}
                   </div>
                 </div>
               )}
@@ -1178,6 +1221,7 @@ export default function PedidoWizardPage() {
             {(["front", "back"] as const).map((s) => {
               const img = s === "front" ? frontBase : backBase;
               if (!img) return null;
+              const sideEls = personalized ? elements.filter((e) => e.side === s) : [];
               return (
                 <div key={s} className="cq relative aspect-square overflow-hidden rounded-xl border border-line/10 bg-white">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1192,11 +1236,11 @@ export default function PedidoWizardPage() {
                       </div>
                     );
                   })}
-                  {s === nameSide && personalized && nameZone && (
-                    <div className="absolute" style={{ left: `${nameZone.x * 100}%`, top: `${nameZone.y * 100}%`, transform: `translate(-50%,-50%) rotate(${nameZone.rot}deg)` }}>
-                      <NameBlock placeholder name={names[0]?.nombre || "NOMBRE"} number={names[0]?.numero || "00"} imageUrl={personImageUrl(names[0])} settings={nameSettings} scale={nameZone.scale} />
+                  {sideEls.map((e) => (
+                    <div key={e.id} className="absolute" style={{ left: `${e.zone.x * 100}%`, top: `${e.zone.y * 100}%`, transform: `translate(-50%,-50%) rotate(${e.zone.rot}deg)` }}>
+                      <PieceView piece={e} placeholder name={names[0]?.nombre} number={names[0]?.numero} imageUrl={pieceImageUrl(e, names[0])} />
                     </div>
-                  )}
+                  ))}
                   <span className="absolute bottom-1 left-1 rounded bg-black/50 px-1.5 text-[10px] text-white">{s === "front" ? "Delante" : "Detrás"}</span>
                 </div>
               );
@@ -1204,7 +1248,7 @@ export default function PedidoWizardPage() {
           </div>
           <dl className="mt-4 space-y-1.5 text-sm">
             <Row k="Prenda" v={isOtra ? `Prenda propia${colorNote ? ` · ${colorNote}` : ""}` : `${garment?.short} · ${col?.label}`} />
-            <Row k="Tipo" v={personalized ? describeSettings(nameSettings) : "Todas iguales"} />
+            <Row k="Tipo" v={personalized ? describeElements(elements) : "Todas iguales"} />
             {personalized ? (
               <Row k="Prendas" v={`${peopleCount} ${peopleCount === 1 ? "persona" : "personas"} (1 prenda c/u)`} />
             ) : (
@@ -1219,7 +1263,7 @@ export default function PedidoWizardPage() {
           )}
           {personalized && needsCommonImage && (
             <p className="mt-3 rounded-xl bg-warn/10 p-3 text-xs text-warn">
-              <AlertTriangle size={13} className="mb-0.5 mr-1 inline" /> Has elegido imagen común pero no has subido ninguna imagen.
+              <AlertTriangle size={13} className="mb-0.5 mr-1 inline" /> Has añadido una imagen común pero no has subido ninguna imagen.
             </p>
           )}
           <textarea className="input mt-3 min-h-[70px]" placeholder="Notas para Vilgoa (color exacto, detalles, plazos…)" value={notes} onChange={(e) => setNotes(e.target.value)} />
@@ -1243,60 +1287,64 @@ export default function PedidoWizardPage() {
   );
 }
 
-function NameBlock({
+function PieceView({
+  piece,
   name,
   number,
   imageUrl,
-  settings,
-  scale,
   placeholder,
 }: {
+  piece: PersoElement;
   name?: string;
   number?: string;
   imageUrl?: string;
-  settings: NameSettings;
-  scale: number;
   placeholder?: boolean;
 }) {
-  const nm = settings.showName ? (
-    <div style={{ fontSize: `${NAME_CQW * scale}cqw`, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.04em" }}>
-      {name && name.trim() ? name : placeholder ? "NOMBRE" : " "}
-    </div>
-  ) : null;
+  const scale = piece.zone.scale;
+  const color = piece.color ?? "#ffffff";
+  const fam = FONT_FAMILY[piece.font ?? "sans"];
 
-  let second: React.ReactNode = null;
-  if (settings.second === "numero") {
-    const n = number && String(number).trim() ? number : placeholder ? "00" : "";
-    if (n) second = <div style={{ fontSize: `${NUM_CQW * scale}cqw`, fontWeight: 900 }}>{n}</div>;
-  } else if (settings.second === "imagen") {
-    if (imageUrl) {
-      // eslint-disable-next-line @next/next/no-img-element
-      second = <img src={imageUrl} alt="" style={{ width: `${IMG_CQW * scale}cqw`, display: "block", margin: "0 auto" }} />;
-    } else if (placeholder) {
-      second = (
-        <div
-          style={{
-            width: `${IMG_CQW * scale}cqw`,
-            aspectRatio: "1",
-            border: `0.4cqw dashed ${settings.color}`,
-            borderRadius: "1.2cqw",
-            display: "grid",
-            placeItems: "center",
-            margin: "0 auto",
-            opacity: 0.8,
-          }}
-        >
-          <ImageIcon style={{ width: `${IMG_CQW * scale * 0.4}cqw`, height: `${IMG_CQW * scale * 0.4}cqw` }} />
-        </div>
-      );
-    }
+  if (piece.kind === "nombre") {
+    const t = name && name.trim() ? name : placeholder ? "NOMBRE" : "";
+    if (!t) return null;
+    return (
+      <div style={{ color, fontFamily: fam, fontSize: `${NAME_CQW * scale}cqw`, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.04em", lineHeight: 1.05, whiteSpace: "nowrap", textAlign: "center" }}>
+        {t}
+      </div>
+    );
   }
-
-  return (
-    <div style={{ color: settings.color, fontFamily: FONT_FAMILY[settings.font], lineHeight: 1.05, textAlign: "center", whiteSpace: "nowrap" }}>
-      {settings.numPos === "arriba" ? (<>{second}{nm}</>) : (<>{nm}{second}</>)}
-    </div>
-  );
+  if (piece.kind === "numero") {
+    const t = number && String(number).trim() ? String(number) : placeholder ? "00" : "";
+    if (!t) return null;
+    return (
+      <div style={{ color, fontFamily: fam, fontSize: `${NUM_CQW * scale}cqw`, fontWeight: 900, lineHeight: 1, whiteSpace: "nowrap", textAlign: "center" }}>
+        {t}
+      </div>
+    );
+  }
+  // imagen
+  if (imageUrl) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={imageUrl} alt="" style={{ width: `${IMG_CQW * scale}cqw`, display: "block" }} />;
+  }
+  if (placeholder) {
+    return (
+      <div
+        style={{
+          width: `${IMG_CQW * scale}cqw`,
+          aspectRatio: "1",
+          border: `0.4cqw dashed ${color}`,
+          borderRadius: "1.2cqw",
+          display: "grid",
+          placeItems: "center",
+          opacity: 0.8,
+        }}
+      >
+        <ImageIcon style={{ width: `${IMG_CQW * scale * 0.4}cqw`, height: `${IMG_CQW * scale * 0.4}cqw`, color }} />
+      </div>
+    );
+  }
+  return null;
 }
 
 function Controls({

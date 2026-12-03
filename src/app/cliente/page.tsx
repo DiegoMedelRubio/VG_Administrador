@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { usernameToEmail, PROJECT_STATUS } from "@/lib/portal";
+import { findGarment } from "@/lib/mockups";
 import { Spinner, PageLoader } from "@/components/ui/misc";
 import type { Project, ClientSubmission } from "@/lib/types";
 import { Scissors, Lock, User, ArrowRight, LogOut, Shirt, Package, Pencil } from "lucide-react";
@@ -133,7 +134,7 @@ export default function ClientePortal() {
                 {submission.garment_type && (
                   <div className="flex items-center gap-2">
                     <Shirt size={15} className="text-faint" />
-                    <span className="capitalize">{submission.garment_type}</span>
+                    <span className="capitalize">{findGarment(submission.garment_type)?.short ?? submission.garment_type}</span>
                     {submission.garment_color && (
                       <span className="h-4 w-4 rounded-full border border-line/20" style={{ background: submission.garment_color }} />
                     )}
