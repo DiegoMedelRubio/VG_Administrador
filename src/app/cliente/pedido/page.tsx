@@ -203,26 +203,27 @@ export default function PedidoWizardPage() {
 
   /* ---------- subir diseños ---------- */
   async function addDesigns(files: FileList | null) {
-    if (!files || !project) return;
-    const arr = Array.from(files); // copiar antes de que el onChange limpie el input
+    const arr = files ? Array.from(files) : []; // copiar antes de que el onChange limpie el input
+    console.log("[VG] addDesigns", arr.length, "project:", project?.id);
+    if (arr.length === 0 || !project) return;
     setUploading(true);
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
       for (const file of arr) {
         const { path } = await uploadPortalFile(supabase, file, project.id, "designs");
-        const { data } = await supabase
+        console.log("[VG] subido a storage:", path);
+        const { data, error } = await supabase
           .from("project_designs")
           .insert({ project_id: project.id, file_url: path, file_name: file.name })
           .select("id")
           .single();
+        console.log("[VG] insert:", error?.message ?? ("ok " + data?.id));
         setDesigns((d) => [
           ...d,
           { id: data?.id ?? path, path, name: file.name, url: URL.createObjectURL(file) },
         ]);
       }
     } catch (e) {
+      console.error("[VG] addDesigns error:", e);
       toast(e instanceof Error ? e.message : "Error al subir", "error");
     } finally {
       setUploading(false);
