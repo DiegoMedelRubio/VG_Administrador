@@ -25,6 +25,7 @@ import {
   Ban,
   CircleCheck,
   Shirt,
+  Trash2,
 } from "lucide-react";
 
 interface Msg {
@@ -214,6 +215,30 @@ export default function ClientePedidoDetail() {
     } catch (e) {
       toast(e instanceof Error ? e.message : "Error", "error");
     } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteProject() {
+    if (!project) return;
+    const ok = await confirm({
+      message: `Se eliminará el proyecto “${project.name}”, el acceso del cliente (@${project.username}) y todos sus datos (boceto, diseños, personas y mensajes). Esta acción no se puede deshacer.`,
+      confirmLabel: "Eliminar definitivamente",
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/admin/client-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId: id, action: "delete" }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Error");
+      toast("Proyecto eliminado");
+      router.push("/clientes-pedidos");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Error", "error");
       setBusy(false);
     }
   }
@@ -505,6 +530,17 @@ export default function ClientePedidoDetail() {
               <CircleCheck size={14} /> Reactivar
             </button>
           </div>
+        </div>
+        <div className="border-t border-line/[0.08] pt-3">
+          <p className="mb-2 text-xs font-medium text-muted">Zona de peligro</p>
+          <button
+            className="btn-soft text-xs text-bad hover:bg-bad/10"
+            onClick={deleteProject}
+            disabled={busy}
+          >
+            <Trash2 size={14} /> Eliminar proyecto y cliente
+          </button>
+          <p className="mt-1.5 text-xs text-faint">Borra el acceso del cliente y todos los datos de este portal. No se puede deshacer.</p>
         </div>
       </div>
 

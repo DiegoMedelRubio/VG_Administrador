@@ -6,17 +6,20 @@ import { createClient } from "@/lib/supabase/client";
 import { SectionTitle, PageLoader, EmptyState, Field, Badge } from "@/components/ui/misc";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toaster";
+import { useConfirm } from "@/components/ui/Confirm";
 import { PROJECT_STATUS } from "@/lib/portal";
 import { fmtDate } from "@/lib/format";
 import type { Project, ClientSubmission } from "@/lib/types";
-import { Plus, Share2, Shirt, Copy, Check, UserPlus, KeyRound } from "lucide-react";
+import { Plus, Share2, Shirt, Copy, Check, UserPlus, KeyRound, Trash2 } from "lucide-react";
 
 export default function ClientesPedidosPage() {
   const supabase = useMemo(() => createClient(), []);
   const { toast } = useToast();
+  const { confirm } = useConfirm();
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState<(Project & { client_submissions: ClientSubmission[] })[]>([]);
   const [open, setOpen] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
 
   async function load() {
     const { data } = await supabase
@@ -25,6 +28,32 @@ export default function ClientesPedidosPage() {
       .order("created_at", { ascending: false });
     setRows((data as (Project & { client_submissions: ClientSubmission[] })[]) ?? []);
     setLoading(false);
+  }
+
+  async function remove(p: Project, e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    const ok = await confirm({
+      message: `Se eliminará el proyecto “${p.name}”, el acceso del cliente (@${p.username}) y todos sus datos. Esta acción no se puede deshacer.`,
+      confirmLabel: "Eliminar definitivamente",
+    });
+    if (!ok) return;
+    setDeleting(p.id);
+    try {
+      const res = await fetch("/api/admin/client-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId: p.id, action: "delete" }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Error");
+      setRows((rs) => rs.filter((r) => r.id !== p.id));
+      toast("Proyecto eliminado");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Error", "error");
+    } finally {
+      setDeleting(null);
+    }
   }
   useEffect(() => {
     load();
@@ -78,6 +107,14 @@ export default function ClientesPedidosPage() {
                       @{p.username} · {fmtDate(p.created_at)}
                     </p>
                   </div>
+                  <button
+                    onClick={(e) => remove(p, e)}
+                    disabled={deleting === p.id}
+                    title="Eliminar proyecto y cliente"
+                    className="shrink-0 rounded-lg p-2 text-faint transition hover:bg-bad/10 hover:text-bad disabled:opacity-50"
+                  >
+                    <Trash2 size={16} />
+                  </button>
                 </div>
                 {sub && sub.status !== "borrador" ? (
                   <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">

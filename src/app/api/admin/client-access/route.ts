@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   }
 
-  let body: { projectId?: string; action?: "reset" | "disable" | "enable" };
+  let body: { projectId?: string; action?: "reset" | "disable" | "enable" | "delete" };
   try {
     body = await req.json();
   } catch {
@@ -58,6 +58,31 @@ export async function POST(req: NextRequest) {
     });
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     return NextResponse.json({ ok: true, disabled: body.action === "disable" });
+  }
+
+  if (body.action === "delete") {
+    // 1) Borrar los archivos del portal (bucket privado) bajo portal/{projectId}/...
+    const base = `portal/${proj.id}`;
+    const toRemove: string[] = [];
+    const { data: folders } = await admin.storage.from("vg-files").list(base);
+    for (const f of folders ?? []) {
+      // Las subcarpetas (designs, garment, personas, mockups) no tienen id
+      if (f.id === null) {
+        const { data: files } = await admin.storage.from("vg-files").list(`${base}/${f.name}`);
+        for (const file of files ?? []) toRemove.push(`${base}/${f.name}/${file.name}`);
+      } else {
+        toRemove.push(`${base}/${f.name}`);
+      }
+    }
+    if (toRemove.length) await admin.storage.from("vg-files").remove(toRemove);
+
+    // 2) Borrar la cuenta de acceso del cliente
+    await admin.auth.admin.deleteUser(proj.client_user_id);
+
+    // 3) Borrar el proyecto (submissions, mockups, diseños y mensajes caen en cascada)
+    const { error } = await admin.from("projects").delete().eq("id", proj.id);
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ ok: true, deleted: true });
   }
 
   return NextResponse.json({ error: "Acción no válida" }, { status: 400 });
