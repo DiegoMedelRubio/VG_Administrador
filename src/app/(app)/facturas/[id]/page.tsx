@@ -284,6 +284,21 @@ export default function FacturaDetailPage() {
         const { error } = await supabase.from("invoice_items").insert(rows);
         if (error) throw error;
       }
+
+      // Sincroniza el total de la factura con el total de la plantilla
+      // (personas + extras) para que, al marcar cobrada, entre el importe
+      // correcto. Sin IVA.
+      const peopleTotal = personaRows.reduce((s, r) => s + r.amount, 0);
+      const extrasTotal = extraRows.reduce((s, r) => s + r.amount, 0);
+      const grand = Math.round((peopleTotal + extrasTotal) * 100) / 100;
+      await supabase
+        .from("invoices")
+        .update({ subtotal: grand, iva_rate: 0, iva_amount: 0, total: grand })
+        .eq("id", id);
+      setInvoice((inv) =>
+        inv ? { ...inv, subtotal: grand, iva_rate: 0, iva_amount: 0, total: grand } : inv,
+      );
+
       toast("Plantilla guardada");
       return true;
     } catch (e) {
