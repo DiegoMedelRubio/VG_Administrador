@@ -147,6 +147,12 @@ export interface Invoice {
   items?: InvoiceItem[];
 }
 
+// Tipo de línea de la hoja de cobro:
+// - "linea": línea genérica (flujo IA / manual existente)
+// - "persona": una persona con su prenda (plantilla determinista)
+// - "extra": concepto extra (envío, descuento…) de la plantilla
+export type InvoiceItemKind = "linea" | "persona" | "extra";
+
 export interface InvoiceItem {
   id: string;
   user_id: string;
@@ -156,6 +162,7 @@ export interface InvoiceItem {
   unit_price: number;
   amount: number;
   position: number;
+  kind: InvoiceItemKind;
   created_at: string;
 }
 
