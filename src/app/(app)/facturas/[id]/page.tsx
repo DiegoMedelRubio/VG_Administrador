@@ -67,6 +67,16 @@ function splitNameGarment(text: string): { name: string; garment: string } {
   };
 }
 
+// Reparte un importe (en euros) entre n personas en céntimos enteros, dando el
+// céntimo sobrante a las primeras, para que la suma cuadre exactamente.
+function splitEvenly(totalEuros: number, n: number): number[] {
+  if (n <= 0) return [];
+  const totalCents = Math.round(totalEuros * 100);
+  const base = Math.floor(totalCents / n);
+  const rem = totalCents - base * n;
+  return Array.from({ length: n }, (_, i) => (base + (i < rem ? 1 : 0)) / 100);
+}
+
 export default function FacturaDetailPage() {
   const { id } = useParams<{ id: string }>();
   const supabase = useMemo(() => createClient(), []);
@@ -225,14 +235,21 @@ export default function FacturaDetailPage() {
         toast("No encontré personas en la ficha del portal ni en el pedido.", "error");
         return;
       }
-      // Precio por persona: usa el que ya tenga cada línea; si no, reparte el
-      // total de la hoja entre las personas (en vez de dejarlo a 0 €).
+      // Precio por persona: respeta el que ya traiga cada línea y reparte el
+      // resto del total de la hoja SOLO entre las que no tienen precio, en
+      // céntimos enteros (el sobrante a las primeras) para que la suma cuadre.
       const invTotal = Number(invoice.total) || 0;
-      const perPerson = invTotal > 0 ? Math.round((invTotal / loaded.length) * 100) / 100 : 0;
-      loaded = loaded.map((p) => ({
-        ...p,
-        price: Number(p.price) > 0 ? p.price : perPerson || "",
-      }));
+      const sumWith = loaded.reduce((s, p) => s + (Number(p.price) > 0 ? Number(p.price) : 0), 0);
+      const missingIdx = loaded
+        .map((p, i) => (Number(p.price) > 0 ? -1 : i))
+        .filter((i) => i >= 0);
+      const remaining = Math.round((invTotal - sumWith) * 100) / 100;
+      if (missingIdx.length > 0 && remaining > 0) {
+        const shares = splitEvenly(remaining, missingIdx.length);
+        missingIdx.forEach((idx, k) => {
+          loaded[idx] = { ...loaded[idx], price: shares[k] };
+        });
+      }
       setPeople(loaded);
       toast(`Precargadas ${loaded.length} personas. Revisa nombres y precios.`);
     } catch (e) {
