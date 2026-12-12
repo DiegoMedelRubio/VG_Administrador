@@ -56,6 +56,27 @@ function splitPersonDesc(desc: string): { name: string; garment: string } {
   return { name: desc.slice(0, idx), garment: desc.slice(idx + 3) };
 }
 
+// Separa "Nombre — prenda, color" (de order_items) en nombre y prenda.
+// Acepta guion largo, en-dash o guion corto rodeado de espacios como separador.
+function splitNameGarment(text: string): { name: string; garment: string } {
+  const m = text.match(/\s[—–-]\s/);
+  if (!m || m.index === undefined) return { name: "", garment: text.trim() };
+  return {
+    name: text.slice(0, m.index).trim(),
+    garment: text.slice(m.index + m[0].length).trim(),
+  };
+}
+
+// Reparte un importe (en euros) entre n personas en céntimos enteros, dando el
+// céntimo sobrante a las primeras, para que la suma cuadre exactamente.
+function splitEvenly(totalEuros: number, n: number): number[] {
+  if (n <= 0) return [];
+  const totalCents = Math.round(totalEuros * 100);
+  const base = Math.floor(totalCents / n);
+  const rem = totalCents - base * n;
+  return Array.from({ length: n }, (_, i) => (base + (i < rem ? 1 : 0)) / 100);
+}
+
 export default function FacturaDetailPage() {
   const { id } = useParams<{ id: string }>();
   const supabase = useMemo(() => createClient(), []);
@@ -192,6 +213,8 @@ export default function FacturaDetailPage() {
         }
       }
       // 2) Fallback: líneas del pedido (order_items), expandiendo por cantidad.
+      //    La descripción suele venir como "Nombre — prenda, color": separamos
+      //    el nombre de la prenda y añadimos la talla.
       if (loaded.length === 0) {
         const oi = await supabase
           .from("order_items")
@@ -200,16 +223,32 @@ export default function FacturaDetailPage() {
           .order("position");
         const rows = (oi.data as OrderItem[]) ?? [];
         for (const r of rows) {
-          const garment = [r.description, r.size].filter(Boolean).join(" · ");
+          const { name: pName, garment: gPart } = splitNameGarment(r.description || "");
+          const garment = [gPart, r.size].filter(Boolean).join(" · ");
           const n = Math.max(1, Math.round(Number(r.quantity) || 1));
           for (let k = 0; k < n; k++) {
-            loaded.push({ name: "", garment, price: Number(r.unit_price) || "" });
+            loaded.push({ name: pName, garment, price: Number(r.unit_price) || "" });
           }
         }
       }
       if (loaded.length === 0) {
         toast("No encontré personas en la ficha del portal ni en el pedido.", "error");
         return;
+      }
+      // Precio por persona: respeta el que ya traiga cada línea y reparte el
+      // resto del total de la hoja SOLO entre las que no tienen precio, en
+      // céntimos enteros (el sobrante a las primeras) para que la suma cuadre.
+      const invTotal = Number(invoice.total) || 0;
+      const sumWith = loaded.reduce((s, p) => s + (Number(p.price) > 0 ? Number(p.price) : 0), 0);
+      const missingIdx = loaded
+        .map((p, i) => (Number(p.price) > 0 ? -1 : i))
+        .filter((i) => i >= 0);
+      const remaining = Math.round((invTotal - sumWith) * 100) / 100;
+      if (missingIdx.length > 0 && remaining > 0) {
+        const shares = splitEvenly(remaining, missingIdx.length);
+        missingIdx.forEach((idx, k) => {
+          loaded[idx] = { ...loaded[idx], price: shares[k] };
+        });
       }
       setPeople(loaded);
       toast(`Precargadas ${loaded.length} personas. Revisa nombres y precios.`);
